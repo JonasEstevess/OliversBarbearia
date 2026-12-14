@@ -2,7 +2,7 @@ import express from 'express';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { initDb } from './db.js';
-import { loadUser, seedAdmin, ensureSetupCode } from './auth.js';
+import { loadUser, seedAdmin, ensureSetupCode, purgeExpired } from './auth.js';
 import { authRouter } from './routes/auth.js';
 import { bookingRouter } from './routes/booking.js';
 import { adminRouter, mediaRouter } from './routes/admin.js';
@@ -11,7 +11,11 @@ import { pushRouter } from './routes/push.js';
 // Garante tabelas e conta admin uma vez por instância (cold start na Vercel).
 let boot;
 const ensureReady = () =>
-  (boot ||= initDb().then(seedAdmin).then(ensureSetupCode).catch((e) => { boot = null; throw e; }));
+  (boot ||= initDb()
+    .then(seedAdmin)
+    .then(ensureSetupCode)
+    .then(() => purgeExpired().catch((e) => console.error('limpeza', e.message)))
+    .catch((e) => { boot = null; throw e; }));
 
 export const app = express();
 app.disable('x-powered-by');

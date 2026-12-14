@@ -78,6 +78,14 @@ const SCHEMA = [
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   'CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id)',
+  // Tentativas de login erradas por conta (bloqueio temporário contra força bruta).
+  `CREATE TABLE IF NOT EXISTS login_attempts (
+    email        TEXT PRIMARY KEY COLLATE NOCASE,
+    fails        INTEGER NOT NULL DEFAULT 0,
+    locked_until INTEGER NOT NULL DEFAULT 0
+  )`,
+  // Agenda do dia de todos os barbeiros (painel do dono).
+  'CREATE INDEX IF NOT EXISTS idx_appt_date ON appointments(date)',
   // Barbeiros editáveis pelo painel. user_id liga o perfil à conta de acesso do barbeiro.
   `CREATE TABLE IF NOT EXISTS barbers (
     id         TEXT PRIMARY KEY,

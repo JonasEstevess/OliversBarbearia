@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { all, get, run, tx } from '../db.js';
 import { ah, requireAuth } from '../auth.js';
-import { CANCEL_MIN_HOURS } from '../catalog.js';
+import { CANCEL_MIN_HOURS, MAX_UPCOMING_PER_CLIENT } from '../catalog.js';
 import { slotsFor, freeSlotsByBarber, isBookableDate, activeBarberIds } from '../availability.js';
 import { publicCatalog, getBarber, nameMaps, quote } from '../store.js';
 import { isDate, nowLocal, toHHMM } from '../time.js';
@@ -73,6 +73,13 @@ bookingRouter.post('/appointments', requireAuth, ah(async (req, res) => {
 
   const [h, m] = time.split(':').map(Number);
   const start = h * 60 + m;
+
+  // Evita que uma conta ocupe a agenda inteira (abuso ou engano).
+  const upcoming = await get("SELECT COUNT(*) AS n FROM appointments WHERE user_id = ? AND status = 'booked' AND date >= ?", [
+    req.user.id, nowLocal().date,
+  ]);
+  if (upcoming.n >= MAX_UPCOMING_PER_CLIENT)
+    return res.status(429).json({ error: `Você já tem ${upcoming.n} horários marcados. Para marcar outro, cancele um ou fale com a barbearia.` });
 
   try {
     // Verificação e inserção na mesma transação de escrita: evita reserva dupla.

@@ -1,15 +1,15 @@
 // Oliver's Barbearia — app mobile (SPA). Telas: Início, Agendar, Horários, Conta.
 import {
   api, session, toast, money, duration, esc, fmtDay, parseDate, isoDate, icsFor, waLink, maskPhone, firstName,
-  pushStatus, enablePush, disablePush, SHOP_WHATSAPP,
+  pushStatus, enablePush, disablePush, SHOP_WHATSAPP, directionsUrl,
 } from '/js/core.js';
 import { resolveSelection } from '/js/pricing.js';
 
-const V = 'v=3'; // versão das imagens (troca quando as fotos mudam)
+const V = 'v=4'; // versão das imagens (troca quando as fotos mudam)
 const IMG = {
   logo: `/img/logo.jpg?${V}`,
-  front: `/img/fachada.jpg?${V}`,
-  cuts: [1, 2, 3, 4, 5].map((n) => `/img/corte-${n}.jpg?${V}`),
+  front: `/img/fachada.webp?${V}`,
+  cuts: [1, 2, 3, 4, 5].map((n) => `/img/corte-${n}.webp?${V}`),
 };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -51,15 +51,30 @@ function sheet(html, bind) {
     inner.innerHTML = html;
     el.append(inner);
     el.scrollTop = 0;
+    // Acessibilidade: nome do diálogo = primeiro título; foco vai para a folha e volta ao fechar; Esc fecha.
+    const heading = inner.querySelector('h3');
+    if (heading) { heading.id = 'sheet-title'; el.setAttribute('aria-labelledby', 'sheet-title'); } else el.removeAttribute('aria-labelledby');
+    const opener = document.activeElement;
+    const onKey = (e) => { if (e.key === 'Escape') close(null); };
     const close = (val) => {
       el.classList.remove('is-open');
       bd.classList.remove('is-open');
       bd.onclick = null;
+      removeEventListener('keydown', onKey);
+      $('.screens')?.removeAttribute('aria-hidden');
+      if (opener && document.contains(opener)) opener.focus?.({ preventScroll: true });
       resolve(val);
     };
     bd.onclick = () => close(null);
     el.onclick = (e) => { const b = e.target.closest('[data-close]'); if (b) close(b.dataset.close || null); };
-    requestAnimationFrame(() => { el.classList.add('is-open'); bd.classList.add('is-open'); });
+    addEventListener('keydown', onKey);
+    $('.screens')?.setAttribute('aria-hidden', 'true');
+    requestAnimationFrame(() => {
+      el.classList.add('is-open');
+      bd.classList.add('is-open');
+      el.setAttribute('tabindex', '-1');
+      (inner.querySelector('input:not([type=hidden]), select, textarea') || el).focus({ preventScroll: true });
+    });
     bind?.(inner, close);
   });
 }
@@ -95,7 +110,7 @@ async function render() {
   if (name === 'conta') renderAccount(screen);
   if (name === 'painel') {
     // Painel da equipe: carregado só para quem é da equipe.
-    const { renderPanel } = await import('/m/painel.js?v=1');
+    const { renderPanel } = await import('/m/painel.js?v=2');
     renderPanel(screen, sub, q, { sheet, confirmSheet, I, tap, photo, ini, go, cat, refreshCatalog });
   }
   if ((name !== 'agendar' || !sub) && name !== 'painel') window.scrollTo(0, 0);
@@ -162,7 +177,7 @@ async function renderHome(el) {
 
     <div class="section-title">A barbearia</div>
     <div class="list">
-      <a class="row" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Oliver%27s+Barbearia,+R.+Serra+dos+Dois+Irm%C3%A3os,+474,+S%C3%A3o+Paulo">
+      <a class="row" target="_blank" rel="noopener" href="${directionsUrl()}">
         <span class="row__icon">${I.pin}</span><span class="row__body"><strong>Como chegar</strong><small>R. Serra dos Dois Irmãos, 474 · Jardim Amália</small></span><span class="row__end">${I.chev}</span></a>
       <button class="row" data-hours><span class="row__icon">${I.clock}</span><span class="row__body"><strong>Horário de funcionamento</strong><small>${hoursToday()}</small></span><span class="row__end">${I.chev}</span></button>
       <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Oliver\'s.')}">
@@ -325,7 +340,7 @@ function stepBarber(box) {
     tap();
     book.barberId = b.dataset.b;
     book.time = null;
-    $$('[data-b]', box).forEach((x) => x.classList.toggle('is-on', x === b));
+    $$('[data-b]', box).forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
     setTimeout(() => go('#/agendar/horario'), 160);
   };
 }
@@ -352,16 +367,16 @@ function stepTime(box) {
     <p class="lead">${esc(barberName(book.barberId))} · ${duration(quote().duration)}</p>
     <div class="days">${days.map((x) => {
       const wd = x.i === 0 ? 'Hoje' : x.i === 1 ? 'Amanhã' : x.d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
-      return `<button class="day ${book.date === x.iso ? 'is-on' : ''}" data-day="${x.iso}" ${x.open ? '' : 'disabled'}><small>${wd}</small><strong>${x.d.getDate()}</strong><small>${x.d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</small></button>`;
+      return `<button class="day ${book.date === x.iso ? 'is-on' : ''}" aria-pressed="${book.date === x.iso}" data-day="${x.iso}" ${x.open ? '' : 'disabled'}><small>${wd}</small><strong>${x.d.getDate()}</strong><small>${x.d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</small></button>`;
     }).join('')}</div>
     <p class="day-label" data-label></p>
     <div data-slots></div>`;
   $('.day.is-on', box)?.scrollIntoView({ inline: 'center', block: 'nearest' });
   box.onclick = (e) => {
     const d = e.target.closest('[data-day]');
-    if (d) { tap(); book.dateChosen = true; book.date = d.dataset.day; book.time = null; $$('.day', box).forEach((x) => x.classList.toggle('is-on', x === d)); d.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); loadSlots(box); drawTimeBar(); return; }
+    if (d) { tap(); book.dateChosen = true; book.date = d.dataset.day; book.time = null; $$('.day', box).forEach((x) => { const on = x === d; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); d.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); loadSlots(box); drawTimeBar(); return; }
     const t = e.target.closest('[data-time]');
-    if (t) { tap(); book.time = t.dataset.time; book.slotBarber = t.dataset.barber; $$('.time', box).forEach((x) => x.classList.toggle('is-on', x === t)); drawTimeBar(); }
+    if (t) { tap(); book.time = t.dataset.time; book.slotBarber = t.dataset.barber; $$('.time', box).forEach((x) => { const on = x === t; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); drawTimeBar(); }
     const n = e.target.closest('[data-next-day]');
     if (n) { const next = days.find((x) => x.open && x.iso > book.date); if (next) $(`[data-day="${next.iso}"]`, box).click(); }
   };
@@ -390,7 +405,7 @@ async function loadSlots(box) {
       const next = dayList().find((x) => x.open && x.iso > book.date);
       if (next) {
         book.date = next.iso;
-        $$('.day', box).forEach((x) => x.classList.toggle('is-on', x.dataset.day === next.iso));
+        $$('.day', box).forEach((x) => { const on = x.dataset.day === next.iso; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
         $('.day.is-on', box)?.scrollIntoView({ inline: 'center', block: 'nearest' });
         return loadSlots(box);
       }
@@ -403,7 +418,7 @@ async function loadSlots(box) {
     out.innerHTML = groups.map(([label, fn]) => {
       const list = slots.filter((s) => fn(+s.time.slice(0, 2)));
       return list.length ? `<div class="group-title">${label}</div><div class="times">${list.map((s) =>
-        `<button class="time ${book.time === s.time ? 'is-on' : ''}" data-time="${s.time}" data-barber="${s.barber}">${s.time}</button>`).join('')}</div>` : '';
+        `<button class="time ${book.time === s.time ? 'is-on' : ''}" aria-pressed="${book.time === s.time}" data-time="${s.time}" data-barber="${s.barber}">${s.time}</button>`).join('')}</div>` : '';
     }).join('');
   } catch (e) {
     out.innerHTML = `<div class="empty"><strong>Não carregou</strong>${esc(e.message)}</div>`;
@@ -536,7 +551,7 @@ async function renderAppts(el) {
           <span class="badge badge--${status}">${STATUS[status]}</span>
           <div class="appt__actions">${apptTab === 'upcoming'
             ? `<button class="btn btn--sm btn--danger" data-cancel="${a.id}">Cancelar</button>
-               <a class="btn btn--sm btn--ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Oliver%27s+Barbearia,+R.+Serra+dos+Dois+Irm%C3%A3os,+474,+S%C3%A3o+Paulo">Como chegar</a>`
+               <a class="btn btn--sm btn--ghost" target="_blank" rel="noopener" href="${directionsUrl()}">Como chegar</a>`
             : `<button class="btn btn--sm btn--ghost" data-again="${a.id}">Agendar de novo</button>`}</div>
         </div></article>`;
     }).join('') : `<div class="empty"><strong>${apptTab === 'upcoming' ? 'Nenhum horário marcado' : 'Nada por aqui ainda'}</strong>${apptTab === 'upcoming' ? '<a class="btn btn--sm" href="#/agendar">Agendar agora</a>' : 'Seu histórico aparece aqui.'}</div>`;
@@ -640,11 +655,13 @@ async function renderAccount(el) {
   const staff = user.role === 'admin';
   el.innerHTML = `<header class="appbar"><span class="appbar__title">Conta</span></header>
     <div class="profile"><span class="photo">${ini(user.name)}</span><div><strong>${esc(user.name)}</strong><small>${esc(user.email)}${user.phone ? ` · ${esc(maskPhone(user.phone))}` : ''}</small></div></div>
-    ${staff ? `<div class="list" style="margin-bottom:14px"><a class="row" href="#/painel"><span class="row__icon">${I.grid}</span><span class="row__body"><strong>Painel da equipe</strong><small>${user.staffRole === 'owner' ? 'Agenda, equipe, serviços e preços' : 'Sua agenda, bloqueios e perfil'}</small></span><span class="row__end">${I.chev}</span></a></div>` : ''}
+    ${staff ? `<div class="list" style="margin-bottom:14px"><a class="row" href="#/painel"><span class="row__icon">${I.grid}</span><span class="row__body"><strong>Painel da equipe</strong><small>${user.staffRole === 'owner' ? 'Agenda, equipe, serviços e preços' : 'Sua agenda, bloqueios e perfil'}</small></span><span class="row__end">${I.chev}</span></a>
+      <a class="row" href="#/horarios"><span class="row__icon">${I.clock}</span><span class="row__body"><strong>Meus horários como cliente</strong><small>Cortes que você mesmo agendou</small></span><span class="row__end">${I.chev}</span></a></div>` : ''}
     <div class="list">
       <div class="row"><span class="row__icon">${I.bell}</span><span class="row__body"><strong>${staff ? 'Avisos de agendamento' : 'Lembretes'}</strong><small data-push-hint>${staff ? 'Notificação a cada novo agendamento' : 'Aviso no dia do seu horário'}</small></span><button class="switch" role="switch" aria-checked="false" data-push aria-label="Notificações"></button></div>
       <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Oliver\'s.')}"><span class="row__icon">${I.wa}</span><span class="row__body"><strong>Falar com a barbearia</strong><small>WhatsApp</small></span><span class="row__end">${I.chev}</span></a>
       <a class="row" href="/privacidade"><span class="row__icon">${I.shield}</span><span class="row__body"><strong>Privacidade</strong><small>Como cuidamos dos seus dados</small></span><span class="row__end">${I.chev}</span></a>
+      <a class="row" href="/api/auth/my-data" download="meus-dados.json"><span class="row__icon">${I.tag}</span><span class="row__body"><strong>Baixar meus dados</strong><small>Cadastro e histórico (LGPD)</small></span><span class="row__end">${I.chev}</span></a>
     </div>
     <div class="list" style="margin-top:14px">
       <button class="row" data-logout><span class="row__icon">${I.out}</span><span class="row__body"><strong>Sair</strong></span></button>

@@ -14,11 +14,51 @@ export function hashPassword(password) {
 }
 
 export function verifyPassword(password, stored) {
-  const [algo, saltB64, hashB64] = String(stored).split('$');
-  if (algo !== 'scrypt') return false;
-  const expected = Buffer.from(hashB64, 'base64');
-  const actual = scryptSync(password, Buffer.from(saltB64, 'base64'), expected.length);
-  return timingSafeEqual(actual, expected);
+  try {
+    const [algo, saltB64, hashB64] = String(stored).split('$');
+    if (algo !== 'scrypt' || !saltB64 || !hashB64) return false;
+    const expected = Buffer.from(hashB64, 'base64');
+    const actual = scryptSync(String(password), Buffer.from(saltB64, 'base64'), expected.length);
+    return timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
+// Hash fictício: quando o e-mail não existe, o login gasta o mesmo tempo (não revela quem tem conta).
+const DUMMY_HASH = hashPassword(randomBytes(12).toString('hex'));
+export const burnPasswordCheck = (password) => verifyPassword(password, DUMMY_HASH);
+
+// ---------- bloqueio de login por conta (vale para todas as instâncias do servidor) ----------
+const MAX_FAILS = 8;
+const LOCK_MINUTES = 15;
+
+export async function loginLockedFor(email) {
+  const row = await get('SELECT locked_until FROM login_attempts WHERE email = ?', [email]);
+  const left = row ? row.locked_until - Date.now() : 0;
+  return left > 0 ? Math.ceil(left / 60e3) : 0;
+}
+
+export async function registerLoginFailure(email) {
+  await run(
+    `INSERT INTO login_attempts (email, fails, locked_until) VALUES (?, 1, 0)
+     ON CONFLICT(email) DO UPDATE SET fails = fails + 1`,
+    [email]
+  );
+  await run('UPDATE login_attempts SET fails = 0, locked_until = ? WHERE email = ? AND fails >= ?', [
+    Date.now() + LOCK_MINUTES * 60e3, email, MAX_FAILS,
+  ]);
+}
+
+export const clearLoginFailures = (email) => run('DELETE FROM login_attempts WHERE email = ?', [email]);
+
+// Limpeza periódica de dados vencidos (sessões, links e bloqueios antigos).
+export async function purgeExpired() {
+  const now = Date.now();
+  await run('DELETE FROM sessions WHERE expires_at < ?', [now]);
+  await run('DELETE FROM reset_tokens WHERE expires_at < ?', [now]);
+  await run('DELETE FROM invites WHERE expires_at < ?', [now]);
+  await run('DELETE FROM login_attempts WHERE locked_until < ? AND fails = 0', [now]);
 }
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');

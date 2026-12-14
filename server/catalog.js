@@ -9,7 +9,7 @@ export const shop = {
   phone: '(11) 95121-7241',
   whatsapp: '5511951217241',
   instagram: 'oliversbarbearia01',
-  mapsUrl: 'https://maps.app.goo.gl/?q=Oliver%27s+Barbearia+R.+Serra+dos+Dois+Irm%C3%A3os+474',
+  mapsUrl: 'https://www.google.com/maps/dir/?api=1&destination=Oliver%27s+Barbearia%2C+R.+Serra+dos+Dois+Irm%C3%A3os%2C+474%2C+S%C3%A3o+Paulo',
   rating: 4.8,
   reviews: 21, // avaliações no Google
   timezone: 'America/Sao_Paulo',
@@ -68,3 +68,4 @@ export const services = [
 export const SLOT_STEP_MIN = 15;
 export const BOOKING_WINDOW_DAYS = 30;
 export const CANCEL_MIN_HOURS = 2;
+export const MAX_UPCOMING_PER_CLIENT = 3; // horários futuros por cliente (evita abuso)

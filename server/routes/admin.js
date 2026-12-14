@@ -77,6 +77,16 @@ adminRouter.patch('/appointments/:id', ah(async (req, res) => {
   const before = await get('SELECT status, barber_id FROM appointments WHERE id = ?', [id]);
   if (!before) return res.status(404).json({ error: 'Agendamento não encontrado.' });
   if (!canManageBarber(req.user, before.barber_id)) return res.status(403).json({ error: 'Esse horário é de outro barbeiro.' });
+  // Reabrir um horário cancelado/faltou: só se ninguém mais ocupou esse horário.
+  if (status === 'booked' && ['cancelled', 'no_show'].includes(before.status)) {
+    const a = await get('SELECT barber_id, date, start_min, end_min FROM appointments WHERE id = ?', [id]);
+    const clash = await get(
+      `SELECT 1 AS x FROM appointments WHERE id <> ? AND barber_id = ? AND date = ? AND status IN ('booked','done')
+          AND start_min < ? AND end_min > ? LIMIT 1`,
+      [id, a.barber_id, a.date, a.end_min, a.start_min]
+    );
+    if (clash) return res.status(409).json({ error: 'Não dá para reabrir: esse horário já foi ocupado por outro cliente.' });
+  }
   await run('UPDATE appointments SET status = ? WHERE id = ?', [status, id]);
   const row = await get(`${SELECT} WHERE a.id = ?`, [id]);
   const appt = await serializeOne(row);
@@ -121,6 +131,7 @@ adminRouter.post('/blocks', ah(async (req, res) => {
   const barberId = isOwner(req.user) ? req.body?.barberId || null : scopeBarber(req);
   if (barberId && !(await getBarber(barberId))) return res.status(400).json({ error: 'Barbeiro inválido.' });
   if (!isDate(date)) return res.status(400).json({ error: 'Escolha a data.' });
+  if (date < nowLocal().date) return res.status(400).json({ error: 'Não dá para bloquear uma data que já passou.' });
   const last = endDate && isDate(endDate) ? endDate : date;
   if (last < date) return res.status(400).json({ error: 'A data final deve ser depois da inicial.' });
 
@@ -157,26 +168,38 @@ adminRouter.delete('/blocks/:id', ah(async (req, res) => {
 }));
 
 // ---------- clientes ----------
+// Dono vê todos os clientes. Barbeiro (LGPD: mínimo necessário) vê só quem já agendou com ele.
 adminRouter.get('/clients', ah(async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 60);
   const like = `%${q}%`;
   const digits = q.replace(/\D/g, '');
+  const owner = isOwner(req.user);
+  const mine = owner ? null : scopeBarber(req);
+  // Barbeiro: contagem e último horário só dos atendimentos com ele.
+  const own = mine ? 'AND a.barber_id = ?' : '';
+  const params = [];
+  if (mine) params.push(mine, mine);
+  const search = `(? = '' OR u.name LIKE ? OR u.email LIKE ? ${digits ? 'OR u.phone LIKE ?' : ''})`;
+  params.push(q, like, like);
+  if (digits) params.push(`%${digits}%`);
+  if (mine) params.push(mine);
   const rows = await all(
     `SELECT u.id, u.name, u.email, u.phone, u.role, u.staff_role,
-            (SELECT COUNT(*) FROM appointments a WHERE a.user_id = u.id AND a.status IN ('booked','done')) AS visits,
-            (SELECT MAX(date) FROM appointments a WHERE a.user_id = u.id AND a.status IN ('booked','done')) AS last_visit
+            (SELECT COUNT(*) FROM appointments a WHERE a.user_id = u.id AND a.status IN ('booked','done') ${own}) AS visits,
+            (SELECT MAX(date) FROM appointments a WHERE a.user_id = u.id AND a.status IN ('booked','done') ${own}) AS last_visit
        FROM users u
-      WHERE ? = '' OR u.name LIKE ? OR u.email LIKE ? ${digits ? 'OR u.phone LIKE ?' : ''}
+      WHERE ${search}
+        ${mine ? "AND u.role = 'client' AND EXISTS (SELECT 1 FROM appointments a WHERE a.user_id = u.id AND a.barber_id = ?)" : ''}
       ORDER BY u.created_at DESC LIMIT 50`,
-    digits ? [q, like, like, `%${digits}%`] : [q, like, like]
+    params
   );
   res.json({ clients: rows.map(({ staff_role, ...c }) => ({ ...c, staffRole: c.role === 'admin' ? staff_role || 'owner' : null })) });
 }));
 
-adminRouter.post('/clients/:id/reset-link', ah(async (req, res) => {
+// Link de nova senha: só o dono (com ele dá para entrar na conta do cliente).
+adminRouter.post('/clients/:id/reset-link', requireOwner, ah(async (req, res) => {
   const user = await get('SELECT id, name, phone, role FROM users WHERE id = ?', [Number(req.params.id)]);
   if (!user) return res.status(404).json({ error: 'Cliente não encontrado.' });
-  if (user.role === 'admin' && !isOwner(req.user)) return res.status(403).json({ error: 'Só o dono pode gerar link para contas da equipe.' });
   const { token, hours } = await createResetToken(user.id);
   res.json({ url: `${origin(req)}/redefinir-senha?token=${token}`, hours, name: user.name, phone: user.phone });
 }));
@@ -303,6 +326,12 @@ adminRouter.post('/team/promote', requireOwner, ah(async (req, res) => {
   const staffRole = req.body?.staffRole === 'owner' ? 'owner' : 'barber';
   const user = await get('SELECT * FROM users WHERE email = ?', [email]);
   if (!user) return res.status(404).json({ error: 'Nenhuma conta com esse e-mail. Peça para a pessoa se cadastrar no site primeiro, ou use "Adicionar barbeiro" para mandar um convite.' });
+  // Rebaixar um dono a barbeiro por aqui também não pode deixar a barbearia sem dono.
+  const wasOwner = user.role === 'admin' && (user.staff_role || 'owner') === 'owner';
+  if (wasOwner && staffRole === 'barber') {
+    const owners = (await get("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND COALESCE(staff_role, 'owner') = 'owner'")).n;
+    if (owners <= 1) return res.status(400).json({ error: 'Essa conta é a única dona. A barbearia precisa de pelo menos um dono.' });
+  }
   await run("UPDATE users SET role = 'admin', staff_role = ? WHERE id = ?", [staffRole, user.id]);
   let barberId = req.body?.barberId || null;
   if (staffRole === 'barber' && !barberId && !(await get('SELECT 1 AS x FROM barbers WHERE user_id = ?', [user.id]))) {

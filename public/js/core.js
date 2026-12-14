@@ -1,13 +1,14 @@
+import { BRAND, directionsUrl } from './brand.js';
 // Utilitários compartilhados: API, sessão, formatação, toasts, nav e modal de login.
 
 export const IMG = {
   // ?v= força os celulares a baixarem a versão nova quando uma foto muda.
   logo: '/img/logo.jpg?v=3',
-  front: '/img/fachada.jpg?v=3',
-  cuts: [1, 2, 3, 4, 5].map((n) => `/img/corte-${n}.jpg?v=3`),
+  front: '/img/fachada.webp?v=4',
+  cuts: [1, 2, 3, 4, 5].map((n) => `/img/corte-${n}.webp?v=4`),
   space: [
-    { src: '/img/ambiente-cafe.jpg?v=3', caption: 'Cafezinho' },
-    { src: '/img/ambiente-petiscos.jpg?v=3', caption: 'Petiscos' },
+    { src: '/img/ambiente-cafe.webp?v=4', caption: 'Cafezinho' },
+    { src: '/img/ambiente-petiscos.webp?v=4', caption: 'Petiscos' },
   ],
 };
 
@@ -213,7 +214,8 @@ function buildAuthModal() {
   };
 }
 
-export const SHOP_WHATSAPP = '5511951217241';
+export const SHOP_WHATSAPP = BRAND.whatsapp;
+export { BRAND, directionsUrl };
 
 export function maskPhone(v) {
   const d = v.replace(/\D/g, '').slice(0, 11);
