@@ -2,6 +2,7 @@ import {
   api, session, initNav, openAuth, toast, IMG, money, esc, fmtDay, parseDate, isoDate, waLink, maskPhone,
   pushStatus, enablePush, disablePush,
 } from './core.js';
+import { pickPhoto } from './photo.js';
 
 // No celular a página redireciona para o painel do app: não roda nada aqui (senão cancela o redirecionamento).
 if (window.__toMobilePanel) await new Promise(() => {});
@@ -98,24 +99,6 @@ function hoursEditor(container, hours) {
   };
 }
 
-// ---------- foto: corta quadrada e comprime no próprio aparelho ----------
-async function pickPhoto() {
-  const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
-  const file = await new Promise((resolve) => { input.onchange = () => resolve(input.files[0]); input.click(); });
-  if (!file) return null;
-  const img = await createImageBitmap(file).catch(() => null);
-  if (!img) throw new Error('Não consegui abrir essa imagem. Tente outra (JPG ou PNG).');
-  const size = 640;
-  const side = Math.min(img.width, img.height);
-  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
-  // Recorte centralizado, um pouco acima do meio (rostos costumam ficar no terço superior).
-  const sx = (img.width - side) / 2;
-  const sy = Math.max(0, (img.height - side) * 0.35);
-  canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, size, size);
-  let data = canvas.toDataURL('image/webp', 0.82);
-  if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', 0.82);
-  return data;
-}
 
 // =====================================================================
 async function init() {

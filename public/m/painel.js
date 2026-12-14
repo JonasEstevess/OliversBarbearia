@@ -1,5 +1,6 @@
 // Painel da equipe no app (mobile). Dono: tudo. Barbeiro: só a própria agenda, bloqueios e perfil.
 import { api, session, toast, money, duration, esc, fmtDay, parseDate, isoDate, waLink, maskPhone, firstName } from '/js/core.js';
+import { pickPhoto } from '/js/photo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -93,20 +94,6 @@ function hoursEditor(box, hours) {
   return read;
 }
 
-async function pickPhoto() {
-  const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
-  const file = await new Promise((resolve) => { input.onchange = () => resolve(input.files[0]); input.click(); });
-  if (!file) return null;
-  const img = await createImageBitmap(file).catch(() => null);
-  if (!img) throw new Error('Não consegui abrir essa imagem. Tente outra.');
-  const size = 640;
-  const side = Math.min(img.width, img.height);
-  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
-  canvas.getContext('2d').drawImage(img, (img.width - side) / 2, Math.max(0, (img.height - side) * 0.35), side, side, 0, 0, size, size);
-  let data = canvas.toDataURL('image/webp', 0.82);
-  if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', 0.82);
-  return data;
-}
 
 // =====================================================================
 // AGENDA
