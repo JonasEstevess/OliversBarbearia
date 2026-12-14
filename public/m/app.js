@@ -5,11 +5,11 @@ import {
 } from '/js/core.js';
 import { resolveSelection } from '/js/pricing.js';
 
-const V = 'v=3'; // versão das imagens (troca quando as fotos mudam)
+const V = 'v=4'; // versão das imagens (troca quando as fotos mudam)
 const IMG = {
   logo: `/img/logo.jpg?${V}`,
-  front: `/img/fachada.jpg?${V}`,
-  cuts: [1, 2, 3, 4, 5].map((n) => `/img/corte-${n}.jpg?${V}`),
+  front: `/img/fachada.webp?${V}`,
+  cuts: [1, 2, 3, 4, 5].map((n) => `/img/corte-${n}.webp?${V}`),
 };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -110,7 +110,7 @@ async function render() {
   if (name === 'conta') renderAccount(screen);
   if (name === 'painel') {
     // Painel da equipe: carregado só para quem é da equipe.
-    const { renderPanel } = await import('/m/painel.js?v=1');
+    const { renderPanel } = await import('/m/painel.js?v=2');
     renderPanel(screen, sub, q, { sheet, confirmSheet, I, tap, photo, ini, go, cat, refreshCatalog });
   }
   if ((name !== 'agendar' || !sub) && name !== 'painel') window.scrollTo(0, 0);
