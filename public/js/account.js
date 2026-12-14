@@ -1,4 +1,4 @@
-import { api, session, initNav, openAuth, toast, IMG, money, esc, fmtDay, parseDate, firstName, waLink, pushStatus, enablePush, disablePush } from './core.js';
+import { api, session, initNav, openAuth, toast, IMG, money, esc, fmtDay, parseDate, firstName, waLink, pushStatus, enablePush, disablePush, SHOP_WHATSAPP, directionsUrl } from './core.js';
 import { openBooking } from './booking.js';
 
 document.querySelectorAll('[data-img]').forEach((img) => (img.src = IMG[img.dataset.img]));
@@ -43,7 +43,7 @@ async function load() {
         <h2>${esc(fmtDay(next.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${next.start}</h2>
         <p>${esc(next.service.name)} com ${esc(next.barber.name)} · ${money(next.price)}</p>
       </div>
-      <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Oliver%27s+Barbearia,+R.+Serra+dos+Dois+Irm%C3%A3os,+474,+S%C3%A3o+Paulo">Como chegar <span class="arrow">→</span></a>`;
+      <a class="btn" target="_blank" rel="noopener" href="${directionsUrl()}">Como chegar <span class="arrow">→</span></a>`;
   } else {
     nextEl.innerHTML = `<div><p class="eyebrow">Nenhum horário marcado</p><h2>Bora marcar?</h2><p>Leva menos de 30 segundos.</p></div>
       <button class="btn" data-book>Agendar agora <span class="arrow">→</span></button>`;
@@ -82,7 +82,7 @@ document.addEventListener('click', async (e) => {
   } catch (err) {
     toast(err.message, 'error');
     b.disabled = false;
-    if (err.message.includes('WhatsApp')) window.open(waLink('5511951217241', 'Olá! Preciso remarcar meu horário.'), '_blank', 'noopener');
+    if (err.message.includes('WhatsApp')) window.open(waLink(SHOP_WHATSAPP, 'Olá! Preciso remarcar meu horário.'), '_blank', 'noopener');
   }
 });
 

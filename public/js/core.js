@@ -1,3 +1,4 @@
+import { BRAND, directionsUrl } from './brand.js';
 // Utilitários compartilhados: API, sessão, formatação, toasts, nav e modal de login.
 
 export const IMG = {
@@ -213,7 +214,8 @@ function buildAuthModal() {
   };
 }
 
-export const SHOP_WHATSAPP = '5511951217241';
+export const SHOP_WHATSAPP = BRAND.whatsapp;
+export { BRAND, directionsUrl };
 
 export function maskPhone(v) {
   const d = v.replace(/\D/g, '').slice(0, 11);

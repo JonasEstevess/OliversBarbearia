@@ -1,7 +1,7 @@
 // Oliver's Barbearia — app mobile (SPA). Telas: Início, Agendar, Horários, Conta.
 import {
   api, session, toast, money, duration, esc, fmtDay, parseDate, isoDate, icsFor, waLink, maskPhone, firstName,
-  pushStatus, enablePush, disablePush, SHOP_WHATSAPP,
+  pushStatus, enablePush, disablePush, SHOP_WHATSAPP, directionsUrl,
 } from '/js/core.js';
 import { resolveSelection } from '/js/pricing.js';
 
@@ -177,7 +177,7 @@ async function renderHome(el) {
 
     <div class="section-title">A barbearia</div>
     <div class="list">
-      <a class="row" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Oliver%27s+Barbearia,+R.+Serra+dos+Dois+Irm%C3%A3os,+474,+S%C3%A3o+Paulo">
+      <a class="row" target="_blank" rel="noopener" href="${directionsUrl()}">
         <span class="row__icon">${I.pin}</span><span class="row__body"><strong>Como chegar</strong><small>R. Serra dos Dois Irmãos, 474 · Jardim Amália</small></span><span class="row__end">${I.chev}</span></a>
       <button class="row" data-hours><span class="row__icon">${I.clock}</span><span class="row__body"><strong>Horário de funcionamento</strong><small>${hoursToday()}</small></span><span class="row__end">${I.chev}</span></button>
       <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Oliver\'s.')}">
@@ -551,7 +551,7 @@ async function renderAppts(el) {
           <span class="badge badge--${status}">${STATUS[status]}</span>
           <div class="appt__actions">${apptTab === 'upcoming'
             ? `<button class="btn btn--sm btn--danger" data-cancel="${a.id}">Cancelar</button>
-               <a class="btn btn--sm btn--ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Oliver%27s+Barbearia,+R.+Serra+dos+Dois+Irm%C3%A3os,+474,+S%C3%A3o+Paulo">Como chegar</a>`
+               <a class="btn btn--sm btn--ghost" target="_blank" rel="noopener" href="${directionsUrl()}">Como chegar</a>`
             : `<button class="btn btn--sm btn--ghost" data-again="${a.id}">Agendar de novo</button>`}</div>
         </div></article>`;
     }).join('') : `<div class="empty"><strong>${apptTab === 'upcoming' ? 'Nenhum horário marcado' : 'Nada por aqui ainda'}</strong>${apptTab === 'upcoming' ? '<a class="btn btn--sm" href="#/agendar">Agendar agora</a>' : 'Seu histórico aparece aqui.'}</div>`;
