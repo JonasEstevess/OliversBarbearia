@@ -154,7 +154,8 @@
     <!-- CLIENTES -->
     <section data-panel="clientes" hidden>
       <input class="input" type="search" placeholder="Buscar por nome, e-mail ou WhatsApp" data-client-q style="margin-bottom:16px">
-      <p class="muted" style="font-size:14px;margin:0 0 16px">Cliente esqueceu a senha? Toque em <b style="color:var(--cream)">Link de nova senha</b> e envie pelo WhatsApp. O link vale por 24 horas e só pode ser usado uma vez.</p>
+      <p class="muted" style="font-size:14px;margin:0 0 16px" data-owner-only>Cliente esqueceu a senha? Ele mesmo pode pedir o link em "Esqueci minha senha". Se precisar, toque em <b style="color:var(--cream)">Link de nova senha</b> e envie pelo WhatsApp (vale 24 horas, uso único).</p>
+      <p class="muted" style="font-size:14px;margin:0 0 16px" data-barber-only>Aqui aparecem os clientes que já agendaram com você.</p>
       <div class="timeline" data-clients></div>
     </section>
   </main>

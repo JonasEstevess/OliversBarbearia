@@ -123,7 +123,7 @@ async function agenda(body) {
     <div class="days" data-days>${days.map((d) => {
       const iso = isoDate(d);
       const wd = iso === today ? 'Hoje' : d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
-      return `<button class="day ${iso === st.date ? 'is-on' : ''}" data-day="${iso}"><small>${wd}</small><strong>${d.getDate()}</strong><small>${d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</small></button>`;
+      return `<button class="day ${iso === st.date ? 'is-on' : ''}" aria-pressed="${iso === st.date}" data-day="${iso}"><small>${wd}</small><strong>${d.getDate()}</strong><small>${d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</small></button>`;
     }).join('')}</div>
     ${isOwner() && barbers.length > 1 ? `<div class="cats cats--flat" data-bf>${[{ id: '', name: 'Todos' }, ...barbers].map((b) => `<button data-b="${b.id}" aria-pressed="${st.barber === b.id}">${esc(b.name.split(' ')[0])}</button>`).join('')}</div>` : ''}
     <p class="day-label" data-label></p>
@@ -167,7 +167,7 @@ async function agenda(body) {
 
   body.onclick = (e) => {
     const d = e.target.closest('[data-day]');
-    if (d) { ctx.tap(); st.date = d.dataset.day; $$('.day', body).forEach((x) => x.classList.toggle('is-on', x === d)); d.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); load(); return; }
+    if (d) { ctx.tap(); st.date = d.dataset.day; $$('.day', body).forEach((x) => { const on = x === d; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); }); d.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); load(); return; }
     const b = e.target.closest('[data-b]');
     if (b) { ctx.tap(); st.barber = b.dataset.b; $$('[data-b]', body).forEach((x) => x.setAttribute('aria-pressed', x === b)); load(); }
   };
@@ -284,7 +284,8 @@ function blockSheet(reload) {
 // CLIENTES
 // =====================================================================
 async function clientes(body) {
-  body.innerHTML = `<div class="form" style="margin-bottom:12px"><input class="input" type="search" placeholder="Buscar nome, e-mail ou WhatsApp" value="${esc(st.q)}" data-q></div><div data-list></div>`;
+  body.innerHTML = `<div class="form" style="margin-bottom:12px"><input class="input" type="search" placeholder="Buscar nome, e-mail ou WhatsApp" value="${esc(st.q)}" data-q aria-label="Buscar clientes"></div>
+    ${isOwner() ? '' : '<p class="lead" style="margin-top:0">Aqui aparecem os clientes que já agendaram com você.</p>'}<div data-list></div>`;
   let timer;
   const load = async () => {
     const { clients } = await api(`/admin/clients?q=${encodeURIComponent(st.q)}`);
@@ -306,7 +307,7 @@ async function clientes(body) {
 }
 
 function clientSheet(c) {
-  const canReset = !c.staffRole || isOwner();
+  const canReset = isOwner(); // só o dono gera link de nova senha (o cliente também pode pedir pelo e-mail)
   ctx.sheet(`
     <h3>${esc(c.name)}</h3>
     <p>${esc(c.email)}${c.phone ? `<br>${esc(maskPhone(c.phone))}` : ''}<br>${c.visits} ${c.visits === 1 ? 'visita' : 'visitas'}${c.last_visit ? ` · último horário ${shortDay(c.last_visit)}` : ''}</p>

@@ -125,6 +125,7 @@ async function init() {
   const today = (await api('/catalog')).today;
 
   if (!owner) $$('[data-owner-only]').forEach((el) => el.remove());
+  else $$('[data-barber-only]').forEach((el) => el.remove());
 
   const titles = { agenda: owner ? 'Agenda' : 'Minha agenda', bloqueios: 'Bloqueios', clientes: 'Clientes', perfil: 'Meu perfil', equipe: 'Equipe', barbearia: 'Barbearia' };
   const loaders = { agenda: loadAgenda, bloqueios: loadBlocks, clientes: loadClients, perfil: loadProfile, equipe: loadTeam, barbearia: loadShop };
@@ -292,7 +293,7 @@ async function init() {
             <span class="client__meta">${c.last_visit ? `Último horário: ${c.last_visit.split('-').reverse().join('/')}` : 'Ainda sem agendamentos'}</span></div>
           <div class="tl__actions">
             ${c.phone ? `<a class="icon-btn" target="_blank" rel="noopener" href="${wa(c.phone, `Olá ${c.name.split(' ')[0]}!`)}">WhatsApp</a>` : ''}
-            ${!c.staffRole || owner ? `<button class="icon-btn" data-reset="${c.id}">Link de nova senha</button>` : ''}
+            ${owner ? `<button class="icon-btn" data-reset="${c.id}">Link de nova senha</button>` : ''}
           </div>
         </article>`).join('')
       : '<div class="empty">Nenhum cliente encontrado.</div>';
