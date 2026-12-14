@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { get, run, getSetting } from '../db.js';
+import { all, get, run, getSetting } from '../db.js';
 import {
   ah, hashPassword, verifyPassword, createSession, destroySession, rateLimit, requireAuth,
   adminExists, safeEqual, consumeResetToken, findInvite, deleteInvite, createResetToken, promoteConfiguredOwner,
+  burnPasswordCheck, loginLockedFor, registerLoginFailure, clearLoginFailures,
 } from '../auth.js';
 import { mailEnabled, sendPasswordResetEmail } from '../mail.js';
 import { getBarber } from '../store.js';
@@ -54,9 +55,15 @@ authRouter.post('/register', rateLimit(10), ah(async (req, res) => {
 authRouter.post('/login', rateLimit(10), ah(async (req, res) => {
   const email = clean(req.body.email).toLowerCase();
   const password = String(req.body.password ?? '');
+  const locked = await loginLockedFor(email);
+  if (locked) return res.status(429).json({ error: `Muitas tentativas erradas. Tente de novo em ${locked} min ou use "Esqueci minha senha".` });
   const user = await get('SELECT * FROM users WHERE email = ?', [email]);
-  if (!user || !verifyPassword(password, user.password_hash))
+  const ok = user ? verifyPassword(password, user.password_hash) : burnPasswordCheck(password);
+  if (!user || !ok) {
+    await registerLoginFailure(email);
     return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+  }
+  await clearLoginFailures(email);
   const promoted = await promoteConfiguredOwner(user.email);
   await createSession(res, user.id);
   res.json({ user: await withStaff(promoted ? await get('SELECT * FROM users WHERE id = ?', [user.id]) : user) });
@@ -141,7 +148,29 @@ authRouter.post('/reset', rateLimit(10), ah(async (req, res) => {
   await run('DELETE FROM sessions WHERE user_id = ?', [userId]); // desconecta aparelhos antigos
   await createSession(res, userId);
   const user = await get('SELECT * FROM users WHERE id = ?', [userId]);
+  await clearLoginFailures(user.email); // senha nova destrava a conta
   res.json({ user: await withStaff(user) });
+}));
+
+// ---------- LGPD: baixar os próprios dados (direito de acesso e portabilidade) ----------
+authRouter.get('/my-data', requireAuth, ah(async (req, res) => {
+  const user = await get('SELECT id, name, email, phone, created_at, accepted_terms_at FROM users WHERE id = ?', [req.user.id]);
+  const appointments = await all(
+    'SELECT date, start_min, end_min, status, price, notes, items, barber_id, created_at FROM appointments WHERE user_id = ? ORDER BY date DESC, start_min DESC',
+    [req.user.id]
+  );
+  const devices = (await get('SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id = ?', [req.user.id])).n;
+  const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const data = {
+    exportedAt: new Date().toISOString(),
+    account: user,
+    notificationDevices: devices,
+    appointments: appointments.map((a) => ({
+      date: a.date, start: hhmm(a.start_min), end: hhmm(a.end_min), status: a.status, priceCents: a.price,
+      services: a.items ? JSON.parse(a.items).map((i) => i.name) : [], barber: a.barber_id, notes: a.notes, createdAt: a.created_at,
+    })),
+  };
+  res.set({ 'Content-Disposition': 'attachment; filename="meus-dados.json"', 'Cache-Control': 'no-store' }).json(data);
 }));
 
 // ---------- LGPD: excluir conta e todos os dados ----------
@@ -178,8 +207,13 @@ authRouter.post('/invite', rateLimit(10), ah(async (req, res) => {
   if (!inv) return res.status(400).json({ error: 'Convite inválido ou expirado. Peça um novo para o dono da barbearia.' });
   const barber = await getBarber(inv.barber_id);
   if (!barber) return res.status(400).json({ error: 'Este perfil de barbeiro não existe mais.' });
+  if (!barber.active) return res.status(400).json({ error: 'Este perfil foi desligado da equipe. Fale com o dono da barbearia.' });
 
   const email = clean(req.body.email).toLowerCase();
+  // Um convite antigo não pode tomar um perfil que já está ligado a outra conta.
+  const holder = barber.userId ? await get('SELECT email FROM users WHERE id = ?', [barber.userId]) : null;
+  if (holder && holder.email.toLowerCase() !== email)
+    return res.status(409).json({ error: 'Este perfil já está ligado a outra conta. Peça um novo convite para o dono.' });
   const password = String(req.body.password ?? '');
   const existing = await get('SELECT * FROM users WHERE email = ?', [email]);
   let userId;
