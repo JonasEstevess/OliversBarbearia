@@ -86,6 +86,32 @@ Tudo é editado pelo **painel** (`/painel`). As mudanças aparecem na hora no si
 
 Na primeira execução, os barbeiros, serviços e horários de [`server/catalog.js`](server/catalog.js) são copiados para o banco; depois disso, o painel é a fonte oficial. Fotos são comprimidas no aparelho (640×640) e guardadas no banco, servidas em `/api/media/:id`.
 
+### Segurança e privacidade (resumo)
+
+- Senhas com scrypt; sessão em cookie `httpOnly`; tokens de sessão, convite e nova senha guardados como hash.
+- Após 8 senhas erradas, a conta fica bloqueada por 15 min (vale para todas as instâncias); o login não revela quais e-mails têm conta.
+- Barbeiro vê só a própria agenda e só os clientes que agendaram com ele; link de nova senha é exclusivo do dono.
+- Cliente pode ter até 3 horários futuros (`MAX_UPCOMING_PER_CLIENT` em `server/catalog.js`).
+- LGPD: política em `/privacidade`, aceite no cadastro, "Baixar meus dados" (`/api/auth/my-data`) e exclusão da conta pelo próprio cliente.
+- Cabeçalhos de segurança em todas as páginas (`vercel.json`).
+
+## Revender para outra barbearia
+
+O sistema é o mesmo para qualquer barbearia; troque os dados abaixo e publique um projeto novo na Vercel (com outro banco Turso).
+
+| O quê | Onde |
+|---|---|
+| Nome, endereço, telefone, WhatsApp, Instagram, fuso, serviços e barbeiros **iniciais** | [`server/catalog.js`](server/catalog.js) |
+| Contatos e link de rota usados no site/app | [`public/js/brand.js`](public/js/brand.js) |
+| Cores (tokens `--gold`, `--ink`…) | `:root` em `public/css/base.css` e `public/m/app.css` |
+| Logo e fotos | `public/img/` (mantenha os nomes ou atualize `IMG` em `public/js/core.js` e `public/m/app.js`; suba a versão `?v=`) |
+| Textos fixos, título, SEO e dados estruturados | `public/index.html` (inclui o JSON-LD e o domínio em `canonical`/`og:url`), `robots.txt`, `sitemap.xml` |
+| Política de privacidade | `public/privacidade.html` (nome, endereço e WhatsApp) |
+| Nome e ícones do app | `public/manifest.webmanifest`, `public/icons/` |
+| App Android | gere um APK novo no PWABuilder com o domínio novo (e uma chave de assinatura própria) |
+
+Depois da primeira publicação, serviços, preços, horários, equipe e fotos são editados pelo painel, sem mexer em código.
+
 ## Convenções
 
 - Commits seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `docs:`, `chore:`…).
