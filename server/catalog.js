@@ -68,3 +68,4 @@ export const services = [
 export const SLOT_STEP_MIN = 15;
 export const BOOKING_WINDOW_DAYS = 30;
 export const CANCEL_MIN_HOURS = 2;
+export const MAX_UPCOMING_PER_CLIENT = 3; // horários futuros por cliente (evita abuso)
