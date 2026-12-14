@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /painel
+Disallow: /conta
+Disallow: /convite
+Disallow: /redefinir-senha
+Disallow: /m/
+
+Sitemap: https://oliversbarbearia.vercel.app/sitemap.xml
