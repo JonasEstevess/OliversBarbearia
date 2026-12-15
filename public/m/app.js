@@ -131,7 +131,11 @@ function syncTabbar() {
 
 // Recarrega serviços/barbeiros depois que o painel muda algo (foto, preço...).
 async function refreshCatalog() {
-  try { cat = await api('/catalog'); } catch { /* mantém o anterior */ }
+  try {
+    cat = await api('/catalog');
+    catLoadedAt = Date.now();
+    saveCatalogCopy(cat);
+  } catch { /* mantém o anterior */ }
   return cat;
 }
 
@@ -725,15 +729,40 @@ async function renderAccount(el) {
 // =====================================================================
 // INICIALIZAÇÃO
 // =====================================================================
+const CAT_KEY = 'olivers.catalog';
+let catLoadedAt = 0;
+function saveCatalogCopy(c) { try { localStorage.setItem(CAT_KEY, JSON.stringify(c)); } catch { /* sem armazenamento */ } }
+function cachedCatalog() { try { return JSON.parse(localStorage.getItem(CAT_KEY) || 'null'); } catch { return null; } }
+
 (async () => {
-  try {
-    [cat] = await Promise.all([api('/catalog'), session.load()]);
-  } catch {
+  // Sem internet ao abrir: usa a última cópia dos serviços/horários em vez de uma tela vazia.
+  const [fresh] = await Promise.all([api('/catalog').catch(() => null), session.load()]);
+  cat = fresh || cachedCatalog();
+  if (!cat) {
     document.body.innerHTML = `<div class="empty" style="margin-top:40vh"><strong>Sem conexão</strong>Verifique a internet e tente de novo.<br><button class="btn btn--sm" onclick="location.reload()">Tentar de novo</button></div>`;
     return;
   }
+  if (fresh) { saveCatalogCopy(fresh); catLoadedAt = Date.now(); }
+  else setTimeout(() => toast('Sem internet: mostrando os dados salvos. Para agendar, conecte-se.', 'error'), 400);
   session.onChange(() => { myAppts = null; syncTabbar(); });
   render();
+
+  // App que ficou em segundo plano: ao voltar, atualiza preços, horários e o "hoje".
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || Date.now() - catLoadedAt < 5 * 60e3) return;
+    const before = cat?.today;
+    const next = await api('/catalog').catch(() => null);
+    if (!next) return;
+    cat = next;
+    catLoadedAt = Date.now();
+    saveCatalogCopy(next);
+    myAppts = null;
+    // Virou o dia com um agendamento pela metade: a data antiga não serve mais.
+    if (book.date && book.date < next.today) { book.date = null; book.time = null; book.dateChosen = false; }
+    const { tab, sub } = parseRoute();
+    // Não interrompe quem está no meio de um agendamento ou no painel.
+    if (before !== next.today || ['inicio', 'horarios'].includes(tab) || (tab === 'agendar' && !sub)) render();
+  });
   setTimeout(() => $('[data-splash]').classList.add('is-gone'), 150);
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
