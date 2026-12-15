@@ -6,7 +6,7 @@
   "lang": "pt-BR",
   "start_url": "/m/?source=pwa",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#0b0a08",
   "theme_color": "#0b0a08",
@@ -55,5 +55,9 @@
         }
       ]
     }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }
