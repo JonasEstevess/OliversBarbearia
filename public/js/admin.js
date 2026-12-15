@@ -186,7 +186,7 @@ async function init() {
         <strong>${esc(a.client?.name)}</strong>
         <span>${esc(a.service.name)}${owner ? ` · ${esc(a.barber.name)}` : ''} · ${money(a.price)}${phone ? ` · ${esc(maskPhone(phone))}` : ''}</span>
         ${a.notes ? `<em>“${esc(a.notes)}”</em>` : ''}
-        ${phone ? `<a class="link" style="margin-top:2px;font-size:13px" target="_blank" rel="noopener" href="${wa(phone, `Olá ${a.client.name.split(' ')[0]}! Aqui é da Oliver's Barbearia sobre seu horário de ${a.start}.`)}">Chamar no WhatsApp</a>` : ''}
+        ${phone ? `<a class="link" style="margin-top:2px;font-size:13px" target="_blank" rel="noopener" href="${wa(phone, `Olá ${a.client.name.split(' ')[0]}! Aqui é da Nego Tayson Barbearia sobre seu horário de ${a.start}.`)}">Chamar no WhatsApp</a>` : ''}
       </div>
       <div class="tl__actions">${actions}</div>
     </article>`;
@@ -257,7 +257,7 @@ async function init() {
     b.disabled = true;
     try {
       const { url, hours, name, phone } = await api(`/admin/clients/${b.dataset.reset}/reset-link`, { method: 'POST' });
-      const msg = `Olá ${name.split(' ')[0]}! Aqui é da Oliver's Barbearia. Para criar uma nova senha, acesse: ${url} (válido por ${hours}h).`;
+      const msg = `Olá ${name.split(' ')[0]}! Aqui é da Nego Tayson Barbearia. Para criar uma nova senha, acesse: ${url} (válido por ${hours}h).`;
       if (phone) window.open(wa(phone, msg), '_blank', 'noopener');
       else { await navigator.clipboard?.writeText(url).catch(() => {}); alert(`Link copiado:\n${url}`); }
       toast('Link gerado.');
@@ -355,7 +355,7 @@ async function init() {
 
   // ===== equipe (dono) =====
   async function sendInvite(barber, invite, phone) {
-    const msg = `Olá ${barber.name.split(' ')[0]}! Você foi adicionado à equipe da Oliver's Barbearia ✂️ Crie sua conta para ver sua agenda: ${invite.url} (válido por ${invite.days} dias)`;
+    const msg = `Olá ${barber.name.split(' ')[0]}! Você foi adicionado à equipe da Nego Tayson Barbearia ✂️ Crie sua conta para ver sua agenda: ${invite.url} (válido por ${invite.days} dias)`;
     if (phone && phone.replace(/\D/g, '').length >= 10) window.open(wa(phone, msg), '_blank', 'noopener');
     else {
       await navigator.clipboard?.writeText(invite.url).catch(() => {});

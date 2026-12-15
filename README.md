@@ -1,6 +1,6 @@
-# Oliver's Barbearia
+# Nego Tayson Barbearia
 
-Site de agendamento online da **Oliver's Barbearia** — R. Serra dos Dois Irmãos, 474, Jardim Amália, São Paulo/SP.
+Site de agendamento online da **Nego Tayson Barbearia** — R. Serra dos Dois Irmãos, 474, Jardim Amália, São Paulo/SP.
 
 ## Funcionalidades
 

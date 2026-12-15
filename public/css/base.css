@@ -1,4 +1,4 @@
-/* ===== Oliver's Barbearia — design system ===== */
+/* ===== Nego Tayson Barbearia — design system ===== */
 :root {
   --ink: #0b0a08;
   --ink-2: #13110d;
@@ -7,15 +7,15 @@
   --line-2: rgba(243, 235, 221, 0.18);
   --cream: #f3ebdd;
   --muted: #9b9284;
-  --gold: #d4a94c;
-  --gold-2: #f2d48b;
+  --gold: #e8b23a;
+  --gold-2: #ffd774;
   --gold-ink: #1a1305;
   --ok: #7fd49b;
   --danger: #ff7a6b;
 
   --f-display: 'Anton', 'Impact', sans-serif;
   --f-body: 'Inter Tight', system-ui, sans-serif;
-  --f-serif: 'Instrument Serif', Georgia, serif;
+  --f-serif: 'Kaushan Script', 'Brush Script MT', cursive;
 
   --r-sm: 10px;
   --r: 18px;
@@ -91,7 +91,7 @@ body::after {
   letter-spacing: -0.01em;
   margin: 0;
 }
-.serif { font-family: var(--f-serif); font-style: italic; text-transform: none; letter-spacing: 0; color: var(--gold-2); }
+.serif { font-family: var(--f-serif); font-style: normal; text-transform: none; letter-spacing: 0; color: var(--gold-2); background: linear-gradient(180deg, #ffe596 0%, #f1b93c 55%, #c78a1e 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding: 0 .08em; font-weight: 400; }
 .muted { color: var(--muted); }
 
 /* ===== botões ===== */
@@ -197,7 +197,7 @@ textarea.input { height: auto; padding: 14px 16px; resize: vertical; min-height:
 .nav.is-hidden { transform: translateY(-110%); }
 .nav__inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: 0.02em; }
-.brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-2); }
+.brand img { width: auto; height: 40px; }
 .brand span { font-family: var(--f-display); font-weight: 400; font-size: 22px; text-transform: uppercase; letter-spacing: 0.02em; }
 .nav__links { display: flex; gap: 6px; }
 .nav__links a { padding: 8px 14px; border-radius: 999px; font-size: 14px; color: var(--muted); transition: color 0.3s, background 0.3s; }

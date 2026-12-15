@@ -178,7 +178,7 @@ function apptSheet(a, reload) {
         <button class="btn btn--block" data-close="done">✓ Concluir atendimento</button>
         <button class="btn btn--block btn--ghost" data-close="no_show">Cliente faltou</button>` : `
         <button class="btn btn--block btn--ghost" data-close="booked">Reabrir horário</button>`}
-      ${phone ? `<a class="btn btn--block btn--ghost" target="_blank" rel="noopener" href="${wa(phone, `Olá ${firstName(a.client.name)}! Aqui é da Oliver's Barbearia sobre seu horário de ${a.start}.`)}">WhatsApp · ${esc(maskPhone(phone))}</a>
+      ${phone ? `<a class="btn btn--block btn--ghost" target="_blank" rel="noopener" href="${wa(phone, `Olá ${firstName(a.client.name)}! Aqui é da Nego Tayson Barbearia sobre seu horário de ${a.start}.`)}">WhatsApp · ${esc(maskPhone(phone))}</a>
         <a class="btn btn--block btn--ghost" href="tel:+55${String(phone).replace(/\D/g, '').replace(/^55/, '')}">Ligar</a>` : ''}
       ${a.status === 'booked' ? '<button class="btn btn--block btn--danger" data-close="cancel">Cancelar horário</button>' : ''}
       <button class="btn btn--block btn--line" data-close="">Fechar</button>
@@ -306,7 +306,7 @@ function clientSheet(c) {
     if (v !== 'reset') return;
     try {
       const { url, hours } = await api(`/admin/clients/${c.id}/reset-link`, { method: 'POST' });
-      const msg = `Olá ${firstName(c.name)}! Aqui é da Oliver's Barbearia. Para criar uma nova senha, acesse: ${url} (válido por ${hours}h).`;
+      const msg = `Olá ${firstName(c.name)}! Aqui é da Nego Tayson Barbearia. Para criar uma nova senha, acesse: ${url} (válido por ${hours}h).`;
       if (c.phone) window.open(wa(c.phone, msg), '_blank', 'noopener');
       else { await navigator.clipboard?.writeText(url).catch(() => {}); toast('Link copiado.'); }
     } catch (err) { toast(err.message, 'error'); }
@@ -419,9 +419,9 @@ async function equipe(body) {
 }
 
 async function sendInvite(barber, invite, phone) {
-  const msg = `Olá ${firstName(barber.name)}! Você foi adicionado à equipe da Oliver's Barbearia ✂️ Crie sua conta para ver sua agenda: ${invite.url} (válido por ${invite.days} dias)`;
+  const msg = `Olá ${firstName(barber.name)}! Você foi adicionado à equipe da Nego Tayson Barbearia ✂️ Crie sua conta para ver sua agenda: ${invite.url} (válido por ${invite.days} dias)`;
   if (String(phone || '').replace(/\D/g, '').length >= 10) window.open(wa(phone, msg), '_blank', 'noopener');
-  else if (navigator.share) await navigator.share({ title: 'Convite Oliver\'s', text: msg }).catch(() => {});
+  else if (navigator.share) await navigator.share({ title: 'Convite Nego Tayson', text: msg }).catch(() => {});
   else { await navigator.clipboard?.writeText(invite.url).catch(() => {}); toast('Link do convite copiado.'); }
 }
 

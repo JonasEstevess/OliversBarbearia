@@ -6,4 +6,4 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 const { app } = await import('./app.js');
 
 const port = Number(process.env.PORT) || 3000;
-app.listen(port, () => console.log(`Oliver's Barbearia rodando em http://localhost:${port}`));
+app.listen(port, () => console.log(`Nego Tayson Barbearia rodando em http://localhost:${port}`));

@@ -1,9 +1,9 @@
 // Service worker: site abre rápido e funciona com internet instável.
 // API nunca é cacheada (horários precisam estar sempre atualizados).
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `olivers-${VERSION}`;
 const CORE = ['/m/', '/m/app.css?v=4', '/m/app.js?v=5', '/js/pricing.js', '/', '/conta', '/css/base.css', '/css/home.css', '/css/booking.css', '/css/account.css',
-  '/js/core.js', '/js/home.js', '/js/booking.js', '/js/account.js', '/img/logo.jpg?v=3', '/icons/icon-192.png'];
+  '/js/core.js', '/js/home.js', '/js/booking.js', '/js/account.js', '/img/logo-nt.webp?v=1', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -37,7 +37,7 @@ self.addEventListener('push', (e) => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; } catch { data = { body: e.data && e.data.text() }; }
   e.waitUntil(
-    self.registration.showNotification(data.title || "Oliver's Barbearia", {
+    self.registration.showNotification(data.title || "Nego Tayson Barbearia", {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
