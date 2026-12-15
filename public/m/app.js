@@ -13,7 +13,9 @@ const IMG = {
 };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const tap = () => navigator.vibrate?.(8);
+// Vibração curta ao tocar (só depois de um toque real; antes disso o navegador bloqueia e avisa no console).
+const buzz = (p) => { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); };
+const tap = () => buzz(8);
 const ini = (n) => esc(String(n || '?').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join(''));
 const photo = (b, cls = '') => `<span class="photo ${cls}">${b.photo ? `<img src="${esc(b.photo)}" alt="" loading="lazy">` : ini(b.name)}</span>`;
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -99,7 +101,11 @@ async function render() {
   if (name === 'painel' && session.user?.role !== 'admin') name = 'conta';
   syncTabbar();
   $$('[data-screen]').forEach((s) => s.classList.toggle('is-active', s.dataset.screen === name));
-  $$('.tabbar a').forEach((a) => a.classList.toggle('is-active', a.dataset.tab === name));
+  $$('.tabbar a').forEach((a) => {
+    const on = a.dataset.tab === name;
+    a.classList.toggle('is-active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   $('.actionbar')?.remove();
   $('.fab')?.remove();
   const screen = $(`[data-screen="${name}"]`);
@@ -131,15 +137,22 @@ function syncTabbar() {
 
 // Recarrega serviços/barbeiros depois que o painel muda algo (foto, preço...).
 async function refreshCatalog() {
-  try { cat = await api('/catalog'); } catch { /* mantém o anterior */ }
+  try {
+    cat = await api('/catalog');
+    catLoadedAt = Date.now();
+    saveCatalogCopy(cat);
+  } catch { /* mantém o anterior */ }
   return cat;
 }
 
 // =====================================================================
 // INÍCIO
 // =====================================================================
+// Data/hora no fuso da barbearia (o celular do cliente pode estar em outro fuso).
+const shopNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: cat.shop.timezone }));
+
 function openStatus() {
-  const now = new Date(new Date().toLocaleString('en-US', { timeZone: cat.shop.timezone }));
+  const now = shopNow();
   const m = now.getHours() * 60 + now.getMinutes();
   const toM = (s) => +s.slice(0, 2) * 60 + +s.slice(3);
   const today = cat.openingHours[now.getDay()] || [];
@@ -178,7 +191,7 @@ async function renderHome(el) {
     <div class="section-title">A barbearia</div>
     <div class="list">
       <a class="row" target="_blank" rel="noopener" href="${directionsUrl()}">
-        <span class="row__icon">${I.pin}</span><span class="row__body"><strong>Como chegar</strong><small>R. Serra dos Dois Irmãos, 474 · Jardim Amália</small></span><span class="row__end">${I.chev}</span></a>
+        <span class="row__icon">${I.pin}</span><span class="row__body"><strong>Como chegar</strong><small>${esc(cat.shop.address)}</small></span><span class="row__end">${I.chev}</span></a>
       <button class="row" data-hours><span class="row__icon">${I.clock}</span><span class="row__body"><strong>Horário de funcionamento</strong><small>${hoursToday()}</small></span><span class="row__end">${I.chev}</span></button>
       <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Oliver\'s.')}">
         <span class="row__icon">${I.wa}</span><span class="row__body"><strong>WhatsApp</strong><small>${esc(cat.shop.phone)}</small></span><span class="row__end">${I.chev}</span></a>
@@ -194,7 +207,7 @@ async function renderHome(el) {
     if (b) { tap(); resetBooking(); book.barberId = b.dataset.barberPick; return go('#/agendar'); }
     if (e.target.closest('[data-hours]')) {
       const order = [1, 2, 3, 4, 5, 6, 0];
-      const wd = new Date().getDay();
+      const wd = shopNow().getDay();
       sheet(`<h3>Horário de funcionamento</h3><div class="list" style="margin:12px 0 18px">${order.map((d) => {
         const h = cat.openingHours[d] || [];
         return `<div class="row"><span class="row__body"><strong style="${d === wd ? 'color:var(--gold-2)' : ''}">${DAYS[d]}${d === wd ? ' · hoje' : ''}</strong></span><span class="row__end">${h.length ? h.map(([a, z]) => `${a}–${z}`).join(' · ') : 'Fechado'}</span></div>`;
@@ -204,7 +217,7 @@ async function renderHome(el) {
 
   // próximo horário do cliente
   if (user) {
-    const next = (await loadAppts()).upcoming[0];
+    const next = (await loadAppts().catch(() => ({ upcoming: [] }))).upcoming[0];
     if (next) $('[data-next]', el).innerHTML = `<div class="next">
       <small>Seu próximo horário · ${relDay(next.date)}</small>
       <strong>${esc(fmtDay(next.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${next.start}</strong>
@@ -214,7 +227,7 @@ async function renderHome(el) {
 }
 
 function hoursToday() {
-  const h = cat.openingHours[new Date().getDay()] || [];
+  const h = cat.openingHours[shopNow().getDay()] || [];
   return h.length ? `Hoje: ${h.map(([a, b]) => `${a}–${b}`).join(' · ')}` : 'Hoje: fechado';
 }
 function relDay(iso) {
@@ -233,8 +246,13 @@ const barberName = (id) => (id === 'any' ? 'Primeiro disponível' : cat.barbers.
 
 function renderBooking(el, sub, q) {
   if (book.done && sub !== 'pronto') resetBooking();
-  if (q.get('s')) { resetBooking(); book.services = q.get('s').split(',').filter((id) => cat.services.some((s) => s.id === id)); }
-  if (q.get('b')) book.barberId = q.get('b');
+  // Link com serviço/barbeiro (?s=...&b=...): aplica uma vez e limpa o endereço,
+  // senão "voltar" reaplicaria o link e apagaria o que o cliente escolheu depois.
+  if (q.get('s') || q.get('b')) {
+    if (q.get('s')) { resetBooking(); book.services = q.get('s').split(',').filter((id) => cat.services.some((s) => s.id === id)); }
+    if (q.get('b') && cat.barbers.some((b) => b.id === q.get('b'))) book.barberId = q.get('b');
+    history.replaceState(null, '', `#/agendar${sub ? `/${sub}` : ''}`);
+  }
 
   let step = sub || 'servicos';
   if (step === 'pronto') return renderDone(el);
@@ -255,7 +273,11 @@ function renderBooking(el, sub, q) {
       <span class="appbar__step">${idx + 1}/${STEPS.length}</span>
     </header>
     <div class="${dir}" data-step></div>`;
-  $('[data-back]', el)?.addEventListener('click', () => history.back());
+  // "Voltar" do topo sempre vai para a etapa anterior (mesmo vindo de um atalho do Início).
+  $('[data-back]', el)?.addEventListener('click', () => {
+    const prev = STEPS[idx - 1];
+    go(prev === 'servicos' ? '#/agendar' : `#/agendar/${prev}`, true);
+  });
   const box = $('[data-step]', el);
   ({ servicos: stepServices, profissional: stepBarber, horario: stepTime, revisar: stepReview })[step](box, el);
 }
@@ -349,12 +371,16 @@ function stepBarber(box) {
 function dayList() {
   const out = [];
   const start = parseDate(cat.today);
-  const withBarber = book.barberId && book.barberId !== 'any' ? cat.barbers.find((b) => b.id === book.barberId) : null;
+  // Barbeiro escolhido: horário dele. "Primeiro disponível": aberto se QUALQUER barbeiro trabalha no dia
+  // (um barbeiro pode ter horário próprio num dia em que a barbearia, no padrão, fecha).
+  const pool = book.barberId && book.barberId !== 'any' ? cat.barbers.filter((b) => b.id === book.barberId) : cat.barbers;
+  const worksOn = (b, wd) => ((b.hours || cat.openingHours)[wd] || []).length > 0;
   for (let i = 0; i <= cat.bookingWindowDays; i++) {
     const d = new Date(start);
     d.setDate(d.getDate() + i);
-    const hours = withBarber?.hours || cat.openingHours;
-    out.push({ iso: isoDate(d), d, i, open: (hours[d.getDay()] || []).length > 0 });
+    const wd = d.getDay();
+    const open = pool.length ? pool.some((b) => worksOn(b, wd)) : (cat.openingHours[wd] || []).length > 0;
+    out.push({ iso: isoDate(d), d, i, open });
   }
   return out;
 }
@@ -474,7 +500,7 @@ async function confirmBooking(e) {
     });
     book.done = appointment;
     myAppts = null;
-    navigator.vibrate?.([20, 40, 20]);
+    buzz([20, 40, 20]);
     go('#/agendar/pronto', true);
   } catch (err) {
     toast(err.message, 'error');
@@ -538,7 +564,12 @@ async function renderAppts(el) {
   el.insertAdjacentHTML('beforeend', `<div class="seg"><button data-t="upcoming" aria-pressed="${apptTab === 'upcoming'}">Próximos</button><button data-t="past" aria-pressed="${apptTab === 'past'}">Anteriores</button></div><div data-list><div class="empty">Carregando…</div></div>`);
   const STATUS = { booked: 'Agendado', done: 'Concluído', cancelled: 'Cancelado', no_show: 'Faltou' };
   const draw = async (force) => {
-    const data = await loadAppts(force);
+    let data;
+    try { data = await loadAppts(force); }
+    catch (e) {
+      $('[data-list]', el).innerHTML = `<div class="empty"><strong>Não foi possível carregar</strong>${esc(e.message)}<br><button class="btn btn--sm btn--line" data-retry>Tentar de novo</button></div>`;
+      return;
+    }
     const list = data[apptTab];
     $('[data-list]', el).innerHTML = list.length ? list.map((a) => {
       const d = parseDate(a.date);
@@ -557,13 +588,21 @@ async function renderAppts(el) {
     }).join('') : `<div class="empty"><strong>${apptTab === 'upcoming' ? 'Nenhum horário marcado' : 'Nada por aqui ainda'}</strong>${apptTab === 'upcoming' ? '<a class="btn btn--sm" href="#/agendar">Agendar agora</a>' : 'Seu histórico aparece aqui.'}</div>`;
   };
   el.onclick = async (e) => {
+    if (e.target.closest('[data-retry]')) return draw(true);
     const t = e.target.closest('[data-t]');
     if (t) { apptTab = t.dataset.t; $$('[data-t]', el).forEach((b) => b.setAttribute('aria-pressed', b === t)); tap(); draw(); return; }
     const c = e.target.closest('[data-cancel]');
     if (c) {
       if (!(await confirmSheet('Cancelar horário?', 'O horário será liberado para outra pessoa.', 'Sim, cancelar', true))) return;
       try { await api(`/appointments/${c.dataset.cancel}/cancel`, { method: 'POST' }); toast('Horário cancelado.'); draw(true); }
-      catch (err) { toast(err.message, 'error'); }
+      catch (err) {
+        // Em cima da hora o app não cancela: oferece falar direto com a barbearia.
+        if (/antecedência/i.test(err.message)) {
+          sheet(`<h3>Falta pouco para o horário</h3><p>${esc(err.message)}</p><div class="stack">
+            <a class="btn btn--block" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Preciso cancelar/remarcar meu horário de hoje.')}" data-close>Chamar no WhatsApp</a>
+            <button class="btn btn--block btn--ghost" data-close>Voltar</button></div>`);
+        } else toast(err.message, 'error');
+      }
       return;
     }
     const again = e.target.closest('[data-again]');
@@ -712,15 +751,40 @@ async function renderAccount(el) {
 // =====================================================================
 // INICIALIZAÇÃO
 // =====================================================================
+const CAT_KEY = 'olivers.catalog';
+let catLoadedAt = 0;
+function saveCatalogCopy(c) { try { localStorage.setItem(CAT_KEY, JSON.stringify(c)); } catch { /* sem armazenamento */ } }
+function cachedCatalog() { try { return JSON.parse(localStorage.getItem(CAT_KEY) || 'null'); } catch { return null; } }
+
 (async () => {
-  try {
-    [cat] = await Promise.all([api('/catalog'), session.load()]);
-  } catch {
+  // Sem internet ao abrir: usa a última cópia dos serviços/horários em vez de uma tela vazia.
+  const [fresh] = await Promise.all([api('/catalog').catch(() => null), session.load()]);
+  cat = fresh || cachedCatalog();
+  if (!cat) {
     document.body.innerHTML = `<div class="empty" style="margin-top:40vh"><strong>Sem conexão</strong>Verifique a internet e tente de novo.<br><button class="btn btn--sm" onclick="location.reload()">Tentar de novo</button></div>`;
     return;
   }
+  if (fresh) { saveCatalogCopy(fresh); catLoadedAt = Date.now(); }
+  else setTimeout(() => toast('Sem internet: mostrando os dados salvos. Para agendar, conecte-se.', 'error'), 400);
   session.onChange(() => { myAppts = null; syncTabbar(); });
   render();
+
+  // App que ficou em segundo plano: ao voltar, atualiza preços, horários e o "hoje".
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || Date.now() - catLoadedAt < 5 * 60e3) return;
+    const before = cat?.today;
+    const next = await api('/catalog').catch(() => null);
+    if (!next) return;
+    cat = next;
+    catLoadedAt = Date.now();
+    saveCatalogCopy(next);
+    myAppts = null;
+    // Virou o dia com um agendamento pela metade: a data antiga não serve mais.
+    if (book.date && book.date < next.today) { book.date = null; book.time = null; book.dateChosen = false; }
+    const { tab, sub } = parseRoute();
+    // Não interrompe quem está no meio de um agendamento ou no painel.
+    if (before !== next.today || ['inicio', 'horarios'].includes(tab) || (tab === 'agendar' && !sub)) render();
+  });
   setTimeout(() => $('[data-splash]').classList.add('is-gone'), 150);
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
