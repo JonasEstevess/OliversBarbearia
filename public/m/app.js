@@ -99,7 +99,11 @@ async function render() {
   if (name === 'painel' && session.user?.role !== 'admin') name = 'conta';
   syncTabbar();
   $$('[data-screen]').forEach((s) => s.classList.toggle('is-active', s.dataset.screen === name));
-  $$('.tabbar a').forEach((a) => a.classList.toggle('is-active', a.dataset.tab === name));
+  $$('.tabbar a').forEach((a) => {
+    const on = a.dataset.tab === name;
+    a.classList.toggle('is-active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   $('.actionbar')?.remove();
   $('.fab')?.remove();
   const screen = $(`[data-screen="${name}"]`);
@@ -142,8 +146,11 @@ async function refreshCatalog() {
 // =====================================================================
 // INÍCIO
 // =====================================================================
+// Data/hora no fuso da barbearia (o celular do cliente pode estar em outro fuso).
+const shopNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: cat.shop.timezone }));
+
 function openStatus() {
-  const now = new Date(new Date().toLocaleString('en-US', { timeZone: cat.shop.timezone }));
+  const now = shopNow();
   const m = now.getHours() * 60 + now.getMinutes();
   const toM = (s) => +s.slice(0, 2) * 60 + +s.slice(3);
   const today = cat.openingHours[now.getDay()] || [];
@@ -182,7 +189,7 @@ async function renderHome(el) {
     <div class="section-title">A barbearia</div>
     <div class="list">
       <a class="row" target="_blank" rel="noopener" href="${directionsUrl()}">
-        <span class="row__icon">${I.pin}</span><span class="row__body"><strong>Como chegar</strong><small>R. Serra dos Dois Irmãos, 474 · Jardim Amália</small></span><span class="row__end">${I.chev}</span></a>
+        <span class="row__icon">${I.pin}</span><span class="row__body"><strong>Como chegar</strong><small>${esc(cat.shop.address)}</small></span><span class="row__end">${I.chev}</span></a>
       <button class="row" data-hours><span class="row__icon">${I.clock}</span><span class="row__body"><strong>Horário de funcionamento</strong><small>${hoursToday()}</small></span><span class="row__end">${I.chev}</span></button>
       <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Oliver\'s.')}">
         <span class="row__icon">${I.wa}</span><span class="row__body"><strong>WhatsApp</strong><small>${esc(cat.shop.phone)}</small></span><span class="row__end">${I.chev}</span></a>
@@ -198,7 +205,7 @@ async function renderHome(el) {
     if (b) { tap(); resetBooking(); book.barberId = b.dataset.barberPick; return go('#/agendar'); }
     if (e.target.closest('[data-hours]')) {
       const order = [1, 2, 3, 4, 5, 6, 0];
-      const wd = new Date().getDay();
+      const wd = shopNow().getDay();
       sheet(`<h3>Horário de funcionamento</h3><div class="list" style="margin:12px 0 18px">${order.map((d) => {
         const h = cat.openingHours[d] || [];
         return `<div class="row"><span class="row__body"><strong style="${d === wd ? 'color:var(--gold-2)' : ''}">${DAYS[d]}${d === wd ? ' · hoje' : ''}</strong></span><span class="row__end">${h.length ? h.map(([a, z]) => `${a}–${z}`).join(' · ') : 'Fechado'}</span></div>`;
@@ -208,7 +215,7 @@ async function renderHome(el) {
 
   // próximo horário do cliente
   if (user) {
-    const next = (await loadAppts()).upcoming[0];
+    const next = (await loadAppts().catch(() => ({ upcoming: [] }))).upcoming[0];
     if (next) $('[data-next]', el).innerHTML = `<div class="next">
       <small>Seu próximo horário · ${relDay(next.date)}</small>
       <strong>${esc(fmtDay(next.date, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${next.start}</strong>
@@ -218,7 +225,7 @@ async function renderHome(el) {
 }
 
 function hoursToday() {
-  const h = cat.openingHours[new Date().getDay()] || [];
+  const h = cat.openingHours[shopNow().getDay()] || [];
   return h.length ? `Hoje: ${h.map(([a, b]) => `${a}–${b}`).join(' · ')}` : 'Hoje: fechado';
 }
 function relDay(iso) {
@@ -555,7 +562,12 @@ async function renderAppts(el) {
   el.insertAdjacentHTML('beforeend', `<div class="seg"><button data-t="upcoming" aria-pressed="${apptTab === 'upcoming'}">Próximos</button><button data-t="past" aria-pressed="${apptTab === 'past'}">Anteriores</button></div><div data-list><div class="empty">Carregando…</div></div>`);
   const STATUS = { booked: 'Agendado', done: 'Concluído', cancelled: 'Cancelado', no_show: 'Faltou' };
   const draw = async (force) => {
-    const data = await loadAppts(force);
+    let data;
+    try { data = await loadAppts(force); }
+    catch (e) {
+      $('[data-list]', el).innerHTML = `<div class="empty"><strong>Não foi possível carregar</strong>${esc(e.message)}<br><button class="btn btn--sm btn--line" data-retry>Tentar de novo</button></div>`;
+      return;
+    }
     const list = data[apptTab];
     $('[data-list]', el).innerHTML = list.length ? list.map((a) => {
       const d = parseDate(a.date);
@@ -574,13 +586,21 @@ async function renderAppts(el) {
     }).join('') : `<div class="empty"><strong>${apptTab === 'upcoming' ? 'Nenhum horário marcado' : 'Nada por aqui ainda'}</strong>${apptTab === 'upcoming' ? '<a class="btn btn--sm" href="#/agendar">Agendar agora</a>' : 'Seu histórico aparece aqui.'}</div>`;
   };
   el.onclick = async (e) => {
+    if (e.target.closest('[data-retry]')) return draw(true);
     const t = e.target.closest('[data-t]');
     if (t) { apptTab = t.dataset.t; $$('[data-t]', el).forEach((b) => b.setAttribute('aria-pressed', b === t)); tap(); draw(); return; }
     const c = e.target.closest('[data-cancel]');
     if (c) {
       if (!(await confirmSheet('Cancelar horário?', 'O horário será liberado para outra pessoa.', 'Sim, cancelar', true))) return;
       try { await api(`/appointments/${c.dataset.cancel}/cancel`, { method: 'POST' }); toast('Horário cancelado.'); draw(true); }
-      catch (err) { toast(err.message, 'error'); }
+      catch (err) {
+        // Em cima da hora o app não cancela: oferece falar direto com a barbearia.
+        if (/antecedência/i.test(err.message)) {
+          sheet(`<h3>Falta pouco para o horário</h3><p>${esc(err.message)}</p><div class="stack">
+            <a class="btn btn--block" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Preciso cancelar/remarcar meu horário de hoje.')}" data-close>Chamar no WhatsApp</a>
+            <button class="btn btn--block btn--ghost" data-close>Voltar</button></div>`);
+        } else toast(err.message, 'error');
+      }
       return;
     }
     const again = e.target.closest('[data-again]');
