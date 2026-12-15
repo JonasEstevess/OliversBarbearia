@@ -1,14 +1,14 @@
 /* ===== Oliver's — app mobile ===== */
 :root {
-  --ink: #0b0a08;
-  --ink-2: #151310;
-  --ink-3: #1f1c17;
-  --ink-4: #2a261f;
-  --line: rgba(243, 235, 221, 0.08);
-  --line-2: rgba(243, 235, 221, 0.16);
-  --cream: #f3ebdd;
-  --muted: #9b9284;
-  --gold: #d4a94c;
+  --ink: #ffffff;
+  --ink-2: #f5f3ef;
+  --ink-3: #ebe7e0;
+  --ink-4: #ddd7cc;
+  --line: rgba(11, 10, 8, 0.08);
+  --line-2: rgba(11, 10, 8, 0.16);
+  --cream: #15130f;
+  --muted: #6b6457;
+  --gold: #b8862a;
   --gold-2: #f2d48b;
   --gold-ink: #1a1305;
   --ok: #7fd49b;
@@ -21,7 +21,7 @@
   --tabbar-h: 68px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
