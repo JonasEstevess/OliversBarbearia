@@ -233,8 +233,13 @@ const barberName = (id) => (id === 'any' ? 'Primeiro disponível' : cat.barbers.
 
 function renderBooking(el, sub, q) {
   if (book.done && sub !== 'pronto') resetBooking();
-  if (q.get('s')) { resetBooking(); book.services = q.get('s').split(',').filter((id) => cat.services.some((s) => s.id === id)); }
-  if (q.get('b')) book.barberId = q.get('b');
+  // Link com serviço/barbeiro (?s=...&b=...): aplica uma vez e limpa o endereço,
+  // senão "voltar" reaplicaria o link e apagaria o que o cliente escolheu depois.
+  if (q.get('s') || q.get('b')) {
+    if (q.get('s')) { resetBooking(); book.services = q.get('s').split(',').filter((id) => cat.services.some((s) => s.id === id)); }
+    if (q.get('b') && cat.barbers.some((b) => b.id === q.get('b'))) book.barberId = q.get('b');
+    history.replaceState(null, '', `#/agendar${sub ? `/${sub}` : ''}`);
+  }
 
   let step = sub || 'servicos';
   if (step === 'pronto') return renderDone(el);
@@ -255,7 +260,11 @@ function renderBooking(el, sub, q) {
       <span class="appbar__step">${idx + 1}/${STEPS.length}</span>
     </header>
     <div class="${dir}" data-step></div>`;
-  $('[data-back]', el)?.addEventListener('click', () => history.back());
+  // "Voltar" do topo sempre vai para a etapa anterior (mesmo vindo de um atalho do Início).
+  $('[data-back]', el)?.addEventListener('click', () => {
+    const prev = STEPS[idx - 1];
+    go(prev === 'servicos' ? '#/agendar' : `#/agendar/${prev}`, true);
+  });
   const box = $('[data-step]', el);
   ({ servicos: stepServices, profissional: stepBarber, horario: stepTime, revisar: stepReview })[step](box, el);
 }
@@ -349,12 +358,16 @@ function stepBarber(box) {
 function dayList() {
   const out = [];
   const start = parseDate(cat.today);
-  const withBarber = book.barberId && book.barberId !== 'any' ? cat.barbers.find((b) => b.id === book.barberId) : null;
+  // Barbeiro escolhido: horário dele. "Primeiro disponível": aberto se QUALQUER barbeiro trabalha no dia
+  // (um barbeiro pode ter horário próprio num dia em que a barbearia, no padrão, fecha).
+  const pool = book.barberId && book.barberId !== 'any' ? cat.barbers.filter((b) => b.id === book.barberId) : cat.barbers;
+  const worksOn = (b, wd) => ((b.hours || cat.openingHours)[wd] || []).length > 0;
   for (let i = 0; i <= cat.bookingWindowDays; i++) {
     const d = new Date(start);
     d.setDate(d.getDate() + i);
-    const hours = withBarber?.hours || cat.openingHours;
-    out.push({ iso: isoDate(d), d, i, open: (hours[d.getDay()] || []).length > 0 });
+    const wd = d.getDay();
+    const open = pool.length ? pool.some((b) => worksOn(b, wd)) : (cat.openingHours[wd] || []).length > 0;
+    out.push({ iso: isoDate(d), d, i, open });
   }
   return out;
 }
