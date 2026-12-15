@@ -28,6 +28,7 @@ const I = {
   wa: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1.2-1.2 2 .9-.4 1.6c-3.6.4-7.9-3.9-7.5-7.5l1.6-.4.9 2z"/></svg>',
   ig: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   bell: '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
   shield: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/></svg>',
   grid: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
@@ -683,12 +684,27 @@ function forgotSheet(email = '') {
   });
 }
 
+const isLight = () => document.documentElement.dataset.theme === 'light';
+function setTheme(light) {
+  if (light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('olivers.theme', light ? 'light' : 'dark'); } catch {}
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = light ? '#ffffff' : '#0b0a08';
+}
+const themeRow = () => `<div class="row"><span class="row__icon">${I.sun}</span><span class="row__body"><strong>Modo claro</strong><small>Fundo branco no app</small></span><button class="switch" role="switch" aria-checked="${isLight()}" data-theme-toggle aria-label="Modo claro"></button></div>`;
+function bindTheme(el) {
+  const t = $('[data-theme-toggle]', el);
+  if (t) t.onclick = () => { const on = !isLight(); setTheme(on); t.setAttribute('aria-checked', String(on)); };
+}
+
 async function renderAccount(el) {
   const user = session.user;
   if (!user) {
     el.innerHTML = `<header class="appbar"><span class="appbar__title">Conta</span></header>
-      <h1 class="h1">Sua <span class="serif">conta</span></h1><p class="lead">Entre para agendar mais rápido e ver seus horários.</p><div data-auth></div>`;
+      <h1 class="h1">Sua <span class="serif">conta</span></h1><p class="lead">Entre para agendar mais rápido e ver seus horários.</p><div data-auth></div>
+      <div class="list" style="margin-top:22px">${themeRow()}</div>`;
     authForm($('[data-auth]', el), { onDone: () => render() });
+    bindTheme(el);
     return;
   }
   const staff = user.role === 'admin';
@@ -698,6 +714,7 @@ async function renderAccount(el) {
       <a class="row" href="#/horarios"><span class="row__icon">${I.clock}</span><span class="row__body"><strong>Meus horários como cliente</strong><small>Cortes que você mesmo agendou</small></span><span class="row__end">${I.chev}</span></a></div>` : ''}
     <div class="list">
       <div class="row"><span class="row__icon">${I.bell}</span><span class="row__body"><strong>${staff ? 'Avisos de agendamento' : 'Lembretes'}</strong><small data-push-hint>${staff ? 'Notificação a cada novo agendamento' : 'Aviso no dia do seu horário'}</small></span><button class="switch" role="switch" aria-checked="false" data-push aria-label="Notificações"></button></div>
+      ${themeRow()}
       <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Oliver\'s.')}"><span class="row__icon">${I.wa}</span><span class="row__body"><strong>Falar com a barbearia</strong><small>WhatsApp</small></span><span class="row__end">${I.chev}</span></a>
       <a class="row" href="/privacidade"><span class="row__icon">${I.shield}</span><span class="row__body"><strong>Privacidade</strong><small>Como cuidamos dos seus dados</small></span><span class="row__end">${I.chev}</span></a>
       <a class="row" href="/api/auth/my-data" download="meus-dados.json"><span class="row__icon">${I.tag}</span><span class="row__body"><strong>Baixar meus dados</strong><small>Cadastro e histórico (LGPD)</small></span><span class="row__end">${I.chev}</span></a>
@@ -708,6 +725,7 @@ async function renderAccount(el) {
     </div>
     <p class="muted" style="text-align:center;font-size:12px;margin:24px 0 0">Oliver's Barbearia · app v1</p>`;
 
+  bindTheme(el);
   const sw = $('[data-push]', el);
   const st = await pushStatus();
   if (st === 'unsupported') { sw.disabled = true; $('[data-push-hint]', el).textContent = /iphone|ipad/i.test(navigator.userAgent) ? 'Adicione à Tela de Início para ativar' : 'Não suportado neste aparelho'; }
