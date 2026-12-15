@@ -13,7 +13,9 @@ const IMG = {
 };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const tap = () => navigator.vibrate?.(8);
+// Vibração curta ao tocar (só depois de um toque real; antes disso o navegador bloqueia e avisa no console).
+const buzz = (p) => { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); };
+const tap = () => buzz(8);
 const ini = (n) => esc(String(n || '?').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join(''));
 const photo = (b, cls = '') => `<span class="photo ${cls}">${b.photo ? `<img src="${esc(b.photo)}" alt="" loading="lazy">` : ini(b.name)}</span>`;
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -498,7 +500,7 @@ async function confirmBooking(e) {
     });
     book.done = appointment;
     myAppts = null;
-    navigator.vibrate?.([20, 40, 20]);
+    buzz([20, 40, 20]);
     go('#/agendar/pronto', true);
   } catch (err) {
     toast(err.message, 'error');
