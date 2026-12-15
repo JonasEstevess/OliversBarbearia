@@ -16,7 +16,7 @@
 }
 .hero__top { display: flex; gap: 10px; flex-wrap: wrap; position: relative; }
 .hero__title {
-  font-size: clamp(96px, 27vw, 440px);
+  font-size: clamp(64px, 18.6vw, 300px);
   text-align: center;
   margin: 2vh 0 -0.06em;
   color: var(--cream);

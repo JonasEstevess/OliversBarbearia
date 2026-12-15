@@ -1,4 +1,4 @@
-/* ===== Oliver's — app mobile ===== */
+/* ===== Nego Tayson — app mobile ===== */
 :root {
   --ink: #0b0a08;
   --ink-2: #151310;
@@ -8,14 +8,14 @@
   --line-2: rgba(243, 235, 221, 0.16);
   --cream: #f3ebdd;
   --muted: #9b9284;
-  --gold: #d4a94c;
-  --gold-2: #f2d48b;
+  --gold: #e8b23a;
+  --gold-2: #ffd774;
   --gold-ink: #1a1305;
   --ok: #7fd49b;
   --danger: #ff7a6b;
   --f-display: 'Anton', Impact, sans-serif;
   --f-body: 'Inter Tight', system-ui, -apple-system, sans-serif;
-  --f-serif: 'Instrument Serif', Georgia, serif;
+  --f-serif: 'Kaushan Script', 'Brush Script MT', cursive;
   --ease: cubic-bezier(0.2, 0.9, 0.3, 1);
   --pad: 18px;
   --tabbar-h: 68px;
@@ -60,7 +60,7 @@ input, textarea, select { font: inherit; color: inherit; font-size: 16px; } /* 1
 
 /* ===== splash ===== */
 .splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--ink); transition: opacity 0.4s, visibility 0.4s; }
-.splash img { width: 96px; height: 96px; border-radius: 26px; animation: pulse 1.2s ease-in-out infinite; }
+.splash img { width: 168px; height: auto; animation: pulse 1.2s ease-in-out infinite; }
 .splash.is-gone { opacity: 0; visibility: hidden; }
 @keyframes pulse { 50% { transform: scale(0.94); opacity: 0.8; } }
 
@@ -102,11 +102,12 @@ input, textarea, select { font: inherit; color: inherit; font-size: 16px; } /* 1
 .appbar__step { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .brandbar { display: flex; align-items: center; gap: 10px; padding: 6px var(--pad) 4px; }
-.brandbar img { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); }
+.brandbar img { width: auto; height: 34px; }
 .brandbar strong { font-family: var(--f-display); font-weight: 400; font-size: 21px; letter-spacing: 0.02em; text-transform: uppercase; flex: 1; }
 
 .h1 { font-family: var(--f-display); font-weight: 400; text-transform: uppercase; font-size: 40px; line-height: 0.95; margin: 6px var(--pad) 6px; letter-spacing: 0.005em; }
-.h1 .serif, .serif { font-family: var(--f-serif); font-style: italic; text-transform: none; color: var(--gold-2); letter-spacing: 0; }
+.h1 .serif, .serif { font-family: var(--f-serif); font-style: normal; text-transform: none; color: var(--gold-2); letter-spacing: 0; background: linear-gradient(180deg, #ffe596 0%, #f1b93c 55%, #c78a1e 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding: 0 .08em; font-weight: 400; }
+:root[data-theme="light"] .serif { background: linear-gradient(180deg, #d9a12c, #9c6a12); -webkit-background-clip: text; background-clip: text; }
 .lead { margin: 0 var(--pad) 18px; color: var(--muted); font-size: 15px; }
 .section-title { display: flex; align-items: baseline; justify-content: space-between; margin: 28px var(--pad) 12px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
 .section-title a { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }

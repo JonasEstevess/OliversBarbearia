@@ -3,8 +3,8 @@ import { BRAND, directionsUrl } from './brand.js';
 
 export const IMG = {
   // ?v= força os celulares a baixarem a versão nova quando uma foto muda.
-  logo: '/img/logo.jpg?v=3',
-  front: '/img/fachada.webp?v=4',
+  logo: '/img/logo-nt.webp?v=1',
+  front: '/img/corte-2.webp?v=4',
   cuts: [1, 2, 3, 4, 5].map((n) => `/img/corte-${n}.webp?v=4`),
   space: [
     { src: '/img/ambiente-cafe.webp?v=4', caption: 'Cafezinho' },
@@ -163,7 +163,7 @@ function buildAuthModal() {
     const email = el.querySelector('#a-email').value.trim();
     const msg = el.querySelector('[data-forgot-msg]');
     const wa = el.querySelector('[data-forgot-wa]');
-    wa.href = waLink(SHOP_WHATSAPP, `Olá! Não estou conseguindo entrar no site da Oliver's.${email ? ` Meu e-mail é ${email}.` : ''}`);
+    wa.href = waLink(SHOP_WHATSAPP, `Olá! Não estou conseguindo entrar no site da Nego Tayson.${email ? ` Meu e-mail é ${email}.` : ''}`);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'Digite o e-mail da sua conta.'; el.querySelector('#a-email').focus(); return; }
     err.textContent = '';
     e.target.disabled = true;
@@ -264,7 +264,7 @@ export function icsFor(appt, shop) {
   const [y, mo, d] = appt.date.split('-');
   const t = (hhmm) => hhmm.replace(':', '') + '00';
   const body = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Olivers Barbearia//PT-BR', 'BEGIN:VEVENT',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nego Tayson Barbearia//PT-BR', 'BEGIN:VEVENT',
     `UID:olivers-${appt.id}@oliversbarbearia`,
     `DTSTART;TZID=America/Sao_Paulo:${y}${mo}${d}T${t(appt.start)}`,
     `DTEND;TZID=America/Sao_Paulo:${y}${mo}${d}T${t(appt.end)}`,

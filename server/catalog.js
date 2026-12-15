@@ -1,7 +1,7 @@
-// Dados da Oliver's Barbearia.
+// Dados da Nego Tayson Barbearia.
 
 export const shop = {
-  name: "Oliver's Barbearia",
+  name: "Nego Tayson Barbearia",
   since: 2014,
   tagline: 'Especialista em Afro',
   address: 'R. Serra dos Dois Irmãos, 474 — Jardim Amália, São Paulo/SP',
@@ -9,7 +9,7 @@ export const shop = {
   phone: '(11) 95121-7241',
   whatsapp: '5511951217241',
   instagram: 'oliversbarbearia01',
-  mapsUrl: 'https://www.google.com/maps/dir/?api=1&destination=Oliver%27s+Barbearia%2C+R.+Serra+dos+Dois+Irm%C3%A3os%2C+474%2C+S%C3%A3o+Paulo',
+  mapsUrl: 'https://www.google.com/maps/dir/?api=1&destination=R.+Serra+dos+Dois+Irm%C3%A3os%2C+474%2C+S%C3%A3o+Paulo',
   rating: 4.8,
   reviews: 21, // avaliações no Google
   timezone: 'America/Sao_Paulo',

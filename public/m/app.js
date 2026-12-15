@@ -1,4 +1,4 @@
-// Oliver's Barbearia — app mobile (SPA). Telas: Início, Agendar, Horários, Conta.
+// Nego Tayson Barbearia — app mobile (SPA). Telas: Início, Agendar, Horários, Conta.
 import {
   api, session, toast, money, duration, esc, fmtDay, parseDate, isoDate, icsFor, waLink, maskPhone, firstName,
   pushStatus, enablePush, disablePush, SHOP_WHATSAPP, directionsUrl,
@@ -7,8 +7,8 @@ import { resolveSelection } from '/js/pricing.js';
 
 const V = 'v=4'; // versão das imagens (troca quando as fotos mudam)
 const IMG = {
-  logo: `/img/logo.jpg?${V}`,
-  front: `/img/fachada.webp?${V}`,
+  logo: `/img/logo-nt.webp?v=1?${V}`,
+  front: `/img/corte-2.webp?${V}`,
   cuts: [1, 2, 3, 4, 5].map((n) => `/img/corte-${n}.webp?${V}`),
 };
 const $ = (s, r = document) => r.querySelector(s);
@@ -167,9 +167,9 @@ async function renderHome(el) {
   const user = session.user;
   const popular = cat.services.filter((s) => s.popular);
   el.innerHTML = `
-    <div class="brandbar"><img src="${IMG.logo}" alt=""><strong>Oliver's</strong>${openStatus()}</div>
+    <div class="brandbar"><img src="${IMG.logo}" alt=""><strong>Nego Tayson</strong>${openStatus()}</div>
     <div class="hero">
-      <img src="${IMG.front}" alt="Fachada da Oliver's Barbearia">
+      <img src="${IMG.front}" alt="Degradê feito na Nego Tayson Barbearia">
       <p>${user ? `Fala, ${esc(firstName(user.name))}! 👋` : 'Barbearia desde 2014 · Jardim Amália'}</p>
       <h2>Bora dar um <span class="serif">tapa</span> no visual?</h2>
       <a class="btn btn--block" href="#/agendar">Agendar horário</a>
@@ -194,7 +194,7 @@ async function renderHome(el) {
       <a class="row" target="_blank" rel="noopener" href="${directionsUrl()}">
         <span class="row__icon">${I.pin}</span><span class="row__body"><strong>Como chegar</strong><small>${esc(cat.shop.address)}</small></span><span class="row__end">${I.chev}</span></a>
       <button class="row" data-hours><span class="row__icon">${I.clock}</span><span class="row__body"><strong>Horário de funcionamento</strong><small>${hoursToday()}</small></span><span class="row__end">${I.chev}</span></button>
-      <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Oliver\'s.')}">
+      <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Nego Tayson.')}">
         <span class="row__icon">${I.wa}</span><span class="row__body"><strong>WhatsApp</strong><small>${esc(cat.shop.phone)}</small></span><span class="row__end">${I.chev}</span></a>
       <a class="row" target="_blank" rel="noopener" href="https://www.instagram.com/${esc(cat.shop.instagram)}/">
         <span class="row__icon">${I.ig}</span><span class="row__body"><strong>Instagram</strong><small>@${esc(cat.shop.instagram)}</small></span><span class="row__end">${I.chev}</span></a>
@@ -678,7 +678,7 @@ function forgotSheet(email = '') {
         await api('/auth/forgot', { method: 'POST', body: { email: form.email.value.trim() } });
         el.innerHTML = `<h3>Confira seu e-mail 📬</h3><p>Se existir uma conta com <b>${esc(form.email.value.trim())}</b>, enviamos um link para criar uma senha nova. Ele vale por 1 hora. <b>Olhe também a caixa de spam.</b></p>
           <div class="stack"><button class="btn btn--block" data-close>Ok</button>
-          <a class="btn btn--block btn--ghost" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Não estou conseguindo entrar no app da Oliver\'s.')}">Não recebeu? Fale com a barbearia</a></div>`;
+          <a class="btn btn--block btn--ghost" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Não estou conseguindo entrar no app da Nego Tayson.')}">Não recebeu? Fale com a barbearia</a></div>`;
       } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
     };
   });
@@ -715,7 +715,7 @@ async function renderAccount(el) {
     <div class="list">
       <div class="row"><span class="row__icon">${I.bell}</span><span class="row__body"><strong>${staff ? 'Avisos de agendamento' : 'Lembretes'}</strong><small data-push-hint>${staff ? 'Notificação a cada novo agendamento' : 'Aviso no dia do seu horário'}</small></span><button class="switch" role="switch" aria-checked="false" data-push aria-label="Notificações"></button></div>
       ${themeRow()}
-      <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Oliver\'s.')}"><span class="row__icon">${I.wa}</span><span class="row__body"><strong>Falar com a barbearia</strong><small>WhatsApp</small></span><span class="row__end">${I.chev}</span></a>
+      <a class="row" target="_blank" rel="noopener" href="${waLink(SHOP_WHATSAPP, 'Olá! Vim pelo app da Nego Tayson.')}"><span class="row__icon">${I.wa}</span><span class="row__body"><strong>Falar com a barbearia</strong><small>WhatsApp</small></span><span class="row__end">${I.chev}</span></a>
       <a class="row" href="/privacidade"><span class="row__icon">${I.shield}</span><span class="row__body"><strong>Privacidade</strong><small>Como cuidamos dos seus dados</small></span><span class="row__end">${I.chev}</span></a>
       <a class="row" href="/api/auth/my-data" download="meus-dados.json"><span class="row__icon">${I.tag}</span><span class="row__body"><strong>Baixar meus dados</strong><small>Cadastro e histórico (LGPD)</small></span><span class="row__end">${I.chev}</span></a>
     </div>
@@ -723,7 +723,7 @@ async function renderAccount(el) {
       <button class="row" data-logout><span class="row__icon">${I.out}</span><span class="row__body"><strong>Sair</strong></span></button>
       <button class="row row--danger" data-delete><span class="row__icon">${I.trash}</span><span class="row__body"><strong>Excluir minha conta</strong><small>Apaga cadastro e histórico</small></span></button>
     </div>
-    <p class="muted" style="text-align:center;font-size:12px;margin:24px 0 0">Oliver's Barbearia · app v1</p>`;
+    <p class="muted" style="text-align:center;font-size:12px;margin:24px 0 0">Nego Tayson Barbearia · app v1</p>`;
 
   bindTheme(el);
   const sw = $('[data-push]', el);

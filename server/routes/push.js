@@ -47,7 +47,7 @@ pushRouter.get('/cron/reminders', ah(async (req, res) => {
   for (const [i, row] of rows.entries()) {
     const a = list[i];
     sent += await notifyUser(row.user_id, {
-      title: `Hoje é dia! ${a.start} na Oliver's`,
+      title: `Hoje é dia! ${a.start} na Nego Tayson`,
       body: `${a.service.name} com ${a.barber.name}. Até mais tarde! ✂️`,
       url: '/m/#/horarios',
       tag: `lembrete-${a.id}`,

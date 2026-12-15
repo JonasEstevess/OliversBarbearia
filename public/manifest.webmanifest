@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Oliver's Barbearia",
-  "short_name": "Oliver's",
-  "description": "Agende seu corte na Oliver's Barbearia — Jardim Amália, São Paulo.",
+  "name": "Nego Tayson Barbearia",
+  "short_name": "Nego Tayson",
+  "description": "Agende seu corte na Nego Tayson Barbearia — Jardim Amália, São Paulo.",
   "lang": "pt-BR",
   "start_url": "/m/?source=pwa",
   "scope": "/",
