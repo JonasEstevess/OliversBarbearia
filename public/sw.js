@@ -1,6 +1,6 @@
 // Service worker: site abre rápido e funciona com internet instável.
 // API nunca é cacheada (horários precisam estar sempre atualizados).
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = `olivers-${VERSION}`;
 const CORE = ['/m/', '/m/app.css?v=4', '/m/app.js?v=5', '/js/pricing.js', '/', '/conta', '/css/base.css', '/css/home.css', '/css/booking.css', '/css/account.css',
   '/js/core.js', '/js/home.js', '/js/booking.js', '/js/account.js', '/img/logo-nt.webp?v=1', '/icons/icon-192.png'];
