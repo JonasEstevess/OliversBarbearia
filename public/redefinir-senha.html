@@ -41,7 +41,7 @@
     history.replaceState(null, '', '/redefinir-senha');
     const form = document.querySelector('[data-form]');
     const err = form.querySelector('.form-error');
-    if (!token) err.textContent = 'Link inválido. Peça um novo para a barbearia.';
+    if (!token) err.textContent = 'Link inválido. Peça um novo em "Esqueci minha senha".';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       err.textContent = '';

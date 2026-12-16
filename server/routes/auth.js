@@ -12,6 +12,8 @@ export const authRouter = Router();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (s, max = 120) => String(s ?? '').trim().slice(0, max);
+// Nome de pessoa: sem < > { } ` nem caracteres invisíveis, espaços normalizados.
+const cleanName = (s, max = 80) => String(s ?? '').replace(/[<>{}`\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 const digits = (s) => String(s ?? '').replace(/\D/g, '');
 const publicUser = ({ password_hash, created_at, accepted_terms_at, staff_role, ...u }) => u;
 
@@ -31,7 +33,7 @@ function validate({ name, email, phone, password }, { needPhone = true } = {}) {
 
 authRouter.post('/register', rateLimit(10), ah(async (req, res) => {
   const data = {
-    name: clean(req.body.name, 80),
+    name: cleanName(req.body.name),
     email: clean(req.body.email).toLowerCase(),
     phone: digits(req.body.phone).slice(0, 13),
     password: String(req.body.password ?? ''),
@@ -86,7 +88,7 @@ authRouter.post('/setup', rateLimit(5), ah(async (req, res) => {
   if (!expected || !safeEqual(code, expected)) return res.status(403).json({ error: 'Código de configuração inválido.' });
 
   const data = {
-    name: clean(req.body.name, 80),
+    name: cleanName(req.body.name),
     email: clean(req.body.email).toLowerCase(),
     phone: digits(req.body.phone).slice(0, 13),
     password: String(req.body.password ?? ''),
@@ -143,7 +145,7 @@ authRouter.post('/reset', rateLimit(10), ah(async (req, res) => {
   const password = String(req.body.password ?? '');
   if (password.length < 8) return res.status(400).json({ error: 'A senha precisa ter ao menos 8 caracteres.' });
   const userId = await consumeResetToken(req.body.token);
-  if (!userId) return res.status(400).json({ error: 'Este link expirou ou já foi usado. Peça um novo para a barbearia.' });
+  if (!userId) return res.status(400).json({ error: 'Este link expirou ou já foi usado. Peça um novo em "Esqueci minha senha".' });
   await run('UPDATE users SET password_hash = ? WHERE id = ?', [hashPassword(password), userId]);
   await run('DELETE FROM sessions WHERE user_id = ?', [userId]); // desconecta aparelhos antigos
   await createSession(res, userId);
@@ -226,7 +228,7 @@ authRouter.post('/invite', rateLimit(10), ah(async (req, res) => {
     const keepOwner = existing.role === 'admin' && (existing.staff_role || 'owner') === 'owner';
     await run("UPDATE users SET role = 'admin', staff_role = ? WHERE id = ?", [keepOwner ? 'owner' : 'barber', userId]);
   } else {
-    const data = { name: clean(req.body.name, 80) || barber.name, email, phone: digits(req.body.phone).slice(0, 13), password };
+    const data = { name: cleanName(req.body.name) || barber.name, email, phone: digits(req.body.phone).slice(0, 13), password };
     const error = validate(data);
     if (error) return res.status(400).json({ error });
     if (req.body.acceptTerms !== true) return res.status(400).json({ error: 'Aceite a Política de Privacidade para continuar.' });
