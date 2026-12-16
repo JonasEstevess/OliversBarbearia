@@ -18,7 +18,7 @@
 .hero__title {
   font-size: clamp(64px, 18.6vw, 300px);
   text-align: center;
-  margin: 2vh 0 -0.06em;
+  margin: 2vh 0 clamp(16px, 2vw, 36px);
   color: var(--cream);
   white-space: nowrap;
   position: relative;
