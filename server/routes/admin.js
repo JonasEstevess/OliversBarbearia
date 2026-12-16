@@ -12,6 +12,9 @@ import { isDate, nowLocal, toHHMM } from '../time.js';
 import { notifyUser } from '../push.js';
 import { serializeAll, serializeOne, dayLabel } from './booking.js';
 
+// Id numérico da URL; texto ou número inválido vira -1 (não encontra nada → 404).
+const idParam = (req) => { const n = Number(req.params.id); return Number.isSafeInteger(n) && n > 0 ? n : -1; };
+
 export const adminRouter = Router();
 adminRouter.use(requireStaff);
 
@@ -73,7 +76,7 @@ adminRouter.get('/summary', ah(async (req, res) => {
 adminRouter.patch('/appointments/:id', ah(async (req, res) => {
   const { status } = req.body || {};
   if (!['booked', 'done', 'cancelled', 'no_show'].includes(status)) return res.status(400).json({ error: 'Status inválido.' });
-  const id = Number(req.params.id);
+  const id = idParam(req);
   const before = await get('SELECT status, barber_id FROM appointments WHERE id = ?', [id]);
   if (!before) return res.status(404).json({ error: 'Agendamento não encontrado.' });
   if (!canManageBarber(req.user, before.barber_id)) return res.status(403).json({ error: 'Esse horário é de outro barbeiro.' });
@@ -159,7 +162,7 @@ adminRouter.post('/blocks', ah(async (req, res) => {
 }));
 
 adminRouter.delete('/blocks/:id', ah(async (req, res) => {
-  const block = await get('SELECT * FROM blocks WHERE id = ?', [Number(req.params.id)]);
+  const block = await get('SELECT * FROM blocks WHERE id = ?', [idParam(req)]);
   if (!block) return res.status(404).json({ error: 'Bloqueio não encontrado.' });
   if (!isOwner(req.user) && (!block.barber_id || block.barber_id !== req.user.barberId))
     return res.status(403).json({ error: 'Só o dono pode remover esse bloqueio.' });
@@ -198,7 +201,7 @@ adminRouter.get('/clients', ah(async (req, res) => {
 
 // Link de nova senha: só o dono (com ele dá para entrar na conta do cliente).
 adminRouter.post('/clients/:id/reset-link', requireOwner, ah(async (req, res) => {
-  const user = await get('SELECT id, name, phone, role FROM users WHERE id = ?', [Number(req.params.id)]);
+  const user = await get('SELECT id, name, phone, role FROM users WHERE id = ?', [idParam(req)]);
   if (!user) return res.status(404).json({ error: 'Cliente não encontrado.' });
   const { token, hours } = await createResetToken(user.id);
   res.json({ url: `${origin(req)}/redefinir-senha?token=${token}`, hours, name: user.name, phone: user.phone });
@@ -353,7 +356,7 @@ adminRouter.post('/team/promote', requireOwner, ah(async (req, res) => {
 
 // Muda o cargo de alguém da equipe (dono <-> barbeiro).
 adminRouter.post('/users/:id/role', requireOwner, ah(async (req, res) => {
-  const id = Number(req.params.id);
+  const id = idParam(req);
   const staffRole = req.body?.staffRole;
   if (!['owner', 'barber'].includes(staffRole)) return res.status(400).json({ error: 'Cargo inválido.' });
   const user = await get("SELECT * FROM users WHERE id = ? AND role = 'admin'", [id]);
@@ -424,7 +427,7 @@ adminRouter.use((err, _req, res, next) => (err.status ? res.status(err.status).j
 // ---------- fotos (público, com cache longo: o endereço muda quando a foto muda) ----------
 export const mediaRouter = Router();
 mediaRouter.get('/media/:id', ah(async (req, res) => {
-  const row = await get('SELECT mime, data FROM media WHERE id = ?', [Number(req.params.id)]);
+  const row = await get('SELECT mime, data FROM media WHERE id = ?', [idParam(req)]);
   if (!row) return res.status(404).end();
   res.set({ 'Content-Type': row.mime, 'Cache-Control': 'public, max-age=31536000, immutable' });
   res.send(Buffer.from(row.data, 'base64'));

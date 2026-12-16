@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Kaushan+Script&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base.css?v=3">
+  <link rel="stylesheet" href="/css/base.css?v=4">
   <link rel="stylesheet" href="/css/account.css?v=2">
 </head>
 <body>
@@ -41,7 +41,7 @@
     history.replaceState(null, '', '/redefinir-senha');
     const form = document.querySelector('[data-form]');
     const err = form.querySelector('.form-error');
-    if (!token) err.textContent = 'Link inválido. Peça um novo para a barbearia.';
+    if (!token) err.textContent = 'Link inválido. Peça um novo em "Esqueci minha senha".';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       err.textContent = '';

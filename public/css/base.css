@@ -310,3 +310,6 @@ textarea.input { height: auto; padding: 14px 16px; resize: vertical; min-height:
 .btn--danger { --bg: transparent; --fg: var(--danger); box-shadow: inset 0 0 0 1px rgba(255, 122, 107, 0.5); }
 .btn--danger::before { background: var(--danger); }
 .btn--danger:hover { --fg: #1b0703; }
+
+/* Nome/texto enorme sem espaço quebra a linha em vez de invadir o lado. */
+body { overflow-wrap: break-word; }

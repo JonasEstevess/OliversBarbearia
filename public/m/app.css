@@ -472,3 +472,14 @@ textarea.input { height: auto; min-height: 84px; padding: 14px 16px; resize: non
 .sheet .pphoto { margin-left: 0; margin-right: 0; }
 .sheet .list { margin-left: 0; margin-right: 0; }
 .sheet .cats { background: transparent; }
+
+/* Modo claro: o que fica sobre foto continua claro; barra de baixo e preços acompanham o tema. */
+:root[data-theme="light"] .hero { color: #f5efe4; }
+:root[data-theme="light"] .hero p { color: #f5efe4; }
+:root[data-theme="light"] .hero .serif { background: linear-gradient(180deg, #ffe596 0%, #f1b93c 55%, #c78a1e 100%); -webkit-background-clip: text; background-clip: text; }
+:root[data-theme="light"] .tabbar { background: rgba(255, 255, 255, 0.96); border-top-color: var(--line-2); }
+:root[data-theme="light"] .svc-card b { color: var(--gold); }
+
+/* Nome/texto enorme sem espaço quebra a linha em vez de invadir o lado. */
+.screens, .sheet { overflow-wrap: break-word; }
+.row__body { min-width: 0; }
