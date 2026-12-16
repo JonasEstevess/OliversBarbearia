@@ -203,13 +203,20 @@ textarea.input { height: auto; padding: 14px 16px; resize: vertical; min-height:
 .nav__links a { padding: 8px 14px; border-radius: 999px; font-size: 14px; color: var(--muted); transition: color 0.3s, background 0.3s; }
 .nav__links a:hover { color: var(--cream); background: var(--line); }
 .nav__actions { display: flex; align-items: center; gap: 10px; }
+.ico-phone { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; vertical-align: -0.2em; }
+.nav__app { display: inline-flex; align-items: center; gap: 6px; }
 [data-user-slot] { display: flex; align-items: center; gap: 16px; }
 .nav__user { font-size: 14px; color: var(--muted); }
 .nav__user:hover { color: var(--cream); }
 @media (max-width: 860px) {
   .nav__links { display: none; }
   .nav__user span { display: none; }
+  .nav__app span { display: none; }
+  .nav__app { padding-inline: 10px; }
   .brand span { font-size: 18px; }
+}
+@media (max-width: 480px) {
+  .nav .brand span { display: none; }
 }
 
 /* ===== modal / drawer ===== */
