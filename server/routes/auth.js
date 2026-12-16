@@ -13,7 +13,7 @@ export const authRouter = Router();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (s, max = 120) => String(s ?? '').trim().slice(0, max);
 // Nome de pessoa: sem < > { } ` nem caracteres invisíveis, espaços normalizados.
-const cleanName = (s, max = 80) => String(s ?? '').replace(/[<>{}`\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+const cleanName = (s, max = 80) => String(s ?? '').replace(/\s/g, ' ').replace(/[<>{}`\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 const digits = (s) => String(s ?? '').replace(/\D/g, '');
 const publicUser = ({ password_hash, created_at, accepted_terms_at, staff_role, ...u }) => u;
 
