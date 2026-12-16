@@ -4,6 +4,10 @@ import { openBooking } from './booking.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+// F5 sempre abre no topo (a não ser que o link aponte para uma seção, ex.: #servicos).
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (!location.hash) scrollTo(0, 0);
+
 // imagens
 document.querySelectorAll('[data-img]').forEach((img) => (img.src = IMG[img.dataset.img]));
 document.querySelector('[data-year]').textContent = new Date().getFullYear();
